@@ -1,1 +1,66 @@
+<style>
+  .sidebar {
+    width: 220px;
+    background: #1e293b;
+    border-right: 1px solid #334155;
+    padding: 20px 14px;
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100vh;
+  }
+  .sidebar h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94a3b8;
+    padding: 0 10px;
+  }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 10px 12px;
+    border-radius: 8px;
+    text-align: left;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .nav-btn.active {
+    background: #2563eb;
+    border-color: #2563eb;
+    font-weight: bold;
+  }
+</style>
+
+<aside class="sidebar" id="adminSidebar">
+  <h3>Control Menu</h3>
+  <button class="nav-btn active" id="btnUserPanel" onclick="switchPanel('user')">User Panel</button>
+  <button class="nav-btn" id="btnAdminPanel" onclick="switchPanel('admin')">Admin Panel</button>
+</aside>
+
+<script>
+  async function initSidebar(dbClient) {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("email")) {
+      localStorage.setItem("current_user_email", params.get("email").trim().toLowerCase());
+    }
+    const currentEmail = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
+    if (!currentEmail) return false;
+
+    const { data, error } = await dbClient
+      .from("root_admin")
+      .select("email, is_active")
+      .eq("email", currentEmail)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    const isRootAdmin = !error && !!data;
+    if (isRootAdmin) {
+      document.getElementById("adminSidebar").style.display = "flex";
+    }
+    return isRootAdmin;
+  }
+</script>
 
