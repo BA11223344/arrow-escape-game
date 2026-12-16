@@ -16,40 +16,6 @@
       color: #f8fafc;
     }
 
-    /* Left Sidebar (Default Hidden - Only shown when isRootAdmin is true) */
-    .sidebar {
-      width: 220px;
-      background: #1e293b;
-      border-right: 1px solid #334155;
-      padding: 20px 14px;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .sidebar h3 {
-      margin: 0 0 10px;
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #94a3b8;
-      padding: 0 10px;
-    }
-    .nav-btn {
-      background: transparent;
-      border: 1px solid #334155;
-      color: #f8fafc;
-      padding: 10px 12px;
-      border-radius: 8px;
-      text-align: left;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .nav-btn.active {
-      background: #2563eb;
-      border-color: #2563eb;
-      font-weight: bold;
-    }
-
     /* Main Content Area */
     .main-area {
       flex: 1;
@@ -75,12 +41,8 @@
 </head>
 <body>
 
-  <!-- Left Sidebar (Only visible if isRootAdmin === true) -->
-  <aside class="sidebar" id="adminSidebar">
-    <h3>Control Menu</h3>
-    <button class="nav-btn active" id="btnUserPanel" onclick="switchPanel('user')">User Panel</button>
-    <button class="nav-btn" id="btnAdminPanel" onclick="switchPanel('admin')">Admin Panel</button>
-  </aside>
+  <!-- Sidebar Container (Loaded from sidebar/sidebar.html) -->
+  <div id="sidebarContainer"></div>
 
   <!-- Main Content -->
   <main class="main-area">
@@ -104,31 +66,6 @@
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // Current user email (URL ?email=... ya saved storage se)
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("email")) {
-      localStorage.setItem("current_user_email", params.get("email").trim().toLowerCase());
-    }
-    const CURRENT_USER_EMAIL = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
-
-    async function checkRootAdmin() {
-      if (!CURRENT_USER_EMAIL) return false;
-
-      const { data, error } = await db
-        .from("root_admin")
-        .select("email, is_active")
-        .eq("email", CURRENT_USER_EMAIL)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      const isRootAdmin = !error && !!data;
-
-      if (isRootAdmin) {
-        document.getElementById("adminSidebar").style.display = "flex";
-      }
-      return isRootAdmin;
-    }
-
     function switchPanel(panel) {
       const userPanel = document.getElementById("userPanel");
       const adminPanel = document.getElementById("adminPanel");
@@ -138,13 +75,37 @@
       if (panel === "admin") {
         userPanel.classList.remove("active");
         adminPanel.classList.add("active");
-        btnUser.classList.remove("active");
-        btnAdmin.classList.add("active");
+        if (btnUser) btnUser.classList.remove("active");
+        if (btnAdmin) btnAdmin.classList.add("active");
       } else {
         adminPanel.classList.remove("active");
         userPanel.classList.add("active");
-        btnAdmin.classList.remove("active");
-        btnUser.classList.add("active");
+        if (btnAdmin) btnAdmin.classList.remove("active");
+        if (btnUser) btnUser.classList.add("active");
+      }
+    }
+
+    async function mountSidebar() {
+      const container = document.getElementById("sidebarContainer");
+      const res = await fetch("sidebar/sidebar.html");
+      if (!res.ok) return;
+
+      const html = await res.text();
+      const temp = document.createElement("div");
+      temp.innerHTML = html;
+
+      temp.querySelectorAll("style, aside").forEach((el) => {
+        container.appendChild(el.cloneNode(true));
+      });
+
+      temp.querySelectorAll("script").forEach((oldScript) => {
+        const newScript = document.createElement("script");
+        newScript.textContent = oldScript.textContent;
+        document.body.appendChild(newScript);
+      });
+
+      if (typeof initSidebar === "function") {
+        await initSidebar(db);
       }
     }
 
@@ -179,10 +140,11 @@
 
     async function init() {
       await loadConfig();
-      await checkRootAdmin();
+      await mountSidebar();
     }
 
     init();
   </script>
 </body>
 </html>
+
