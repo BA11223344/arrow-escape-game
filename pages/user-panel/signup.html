@@ -1,1 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up - Arrow Escape</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 20px;
+    }
+    .card {
+      background: #1e293b;
+      padding: 28px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 380px;
+      border-top: 6px solid #2563eb;
+    }
+    h2 { margin: 0 0 18px; text-align: center; }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .skip-btn {
+      margin-top: 10px;
+      background: transparent;
+      border: 1px solid #475569;
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: normal;
+    }
+    #msg { margin-top: 12px; font-size: 13px; text-align: center; }
+    .switch-link {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .switch-link a { color: #38bdf8; text-decoration: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Create Account</h2>
+    <input type="text" id="username" placeholder="Username" required />
+    <input type="email" id="email" placeholder="Email" required />
+    <input type="password" id="password" placeholder="Password" required />
+    <button onclick="handleSignup()">Sign Up</button>
+    <button type="button" class="skip-btn" onclick="skipForNow()">Skip for now</button>
+    <p id="msg"></p>
+    <div class="switch-link">
+      Already have an account? <a href="login.html">Login</a>
+    </div>
+  </div>
+
+  <script>
+    if (localStorage.getItem("current_user_email") || localStorage.getItem("guest_skipped") === "true") {
+      window.location.href = "../../index.html";
+    }
+
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function skipForNow() {
+      localStorage.setItem("guest_skipped", "true");
+      window.location.href = "../../index.html";
+    }
+
+    async function handleSignup() {
+      const username = document.getElementById("username").value.trim();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const msg = document.getElementById("msg");
+
+      if (!username || !email || !password) {
+        msg.textContent = "Sab fields fill karein.";
+        msg.style.color = "#f87171";
+        return;
+      }
+
+      msg.textContent = "Creating account...";
+      msg.style.color = "#38bdf8";
+
+      const { error } = await db
+        .from("game_users")
+        .insert([{ username, email, password }]);
+
+      if (error) {
+        msg.textContent = error.code === "23505"
+          ? "Yeh email pehle se registered hai. Login karein."
+          : "Error: " + error.message;
+        msg.style.color = "#f87171";
+        return;
+      }
+
+      localStorage.removeItem("guest_skipped");
+      localStorage.setItem("current_user_email", email);
+      localStorage.setItem("current_username", username);
+      window.location.href = "../../index.html";
+    }
+  </script>
+</body>
+</html>
 
