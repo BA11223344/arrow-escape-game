@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arrow Escape</title>
+  <script>
+    // Agar user logged-in nahi hai aur Skip bhi nahi kiya, to signup landing page par bhej do
+    if (!localStorage.getItem("current_user_email") && localStorage.getItem("guest_skipped") !== "true") {
+      window.location.href = "pages/user-panel/signup.html";
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
