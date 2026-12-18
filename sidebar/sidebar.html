@@ -58,6 +58,13 @@
 <aside class="sidebar" id="adminSidebar">
   <h3>Control Menu</h3>
   <button class="nav-btn active" id="btnUserPanel" onclick="switchPanel('user')">User Panel</button>
+
+  <div class="sub-links" id="userPagesMenu">
+    <a class="sub-link" href="index.html">Home</a>
+    <a class="sub-link" href="pages/user-panel/notifications.html">Notifications</a>
+    <a class="sub-link" href="pages/user-panel/me.html">Me</a>
+  </div>
+
   <button class="nav-btn" id="btnAdminPanel" onclick="switchPanel('admin')">Admin Panel</button>
 
   <div class="sub-links" id="adminPagesMenu">
@@ -95,5 +102,4 @@
     }
     return isRootAdmin;
   }
-      </script>
-      
+</script>
