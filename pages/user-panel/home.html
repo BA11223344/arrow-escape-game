@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -16,6 +17,55 @@
       justify-content: center;
       align-items: center;
       padding-bottom: 80px;
+    }
+
+    /* Inline Admin Viewer (No full reload) */
+    .admin-viewer {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 64px;
+      background: #0f172a;
+      z-index: 40;
+      flex-direction: column;
+    }
+    .admin-viewer.open {
+      display: flex;
+    }
+    .admin-viewer-bar {
+      height: 52px;
+      padding: 0 16px 0 64px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .admin-viewer-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .admin-viewer-close {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .admin-viewer iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #0f172a;
     }
 
     /* Bottom Icon-Only Navigation */
@@ -54,7 +104,17 @@
   </style>
 </head>
 <body>
-  <h1>home page</h1>
+  <div id="sidebarContainer"></div>
+
+  <h1 id="homeHeading">home page</h1>
+
+  <section class="admin-viewer" id="adminViewer" aria-label="Admin Page Viewer">
+    <div class="admin-viewer-bar">
+      <span class="admin-viewer-title" id="adminViewerTitle">Admin Panel</span>
+      <button type="button" class="admin-viewer-close" onclick="closeAdminViewer()">Close</button>
+    </div>
+    <iframe id="adminViewerFrame" title="Admin Page"></iframe>
+  </section>
 
   <nav class="bottom-nav" aria-label="User Navigation">
     <a href="home.html" class="active" aria-label="Home" title="Home">
@@ -67,6 +127,61 @@
       <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12zm0 2.5c-4.42 0-8 2.24-8 5V21h16v-1.5c0-2.76-3.58-5-8-5z"/></svg>
     </a>
   </nav>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    window.openAdminPageInViewer = function (url, title) {
+      const viewer = document.getElementById("adminViewer");
+      const frame = document.getElementById("adminViewerFrame");
+      const heading = document.getElementById("adminViewerTitle");
+      if (!viewer || !frame) return;
+      heading.textContent = title || "Admin Panel";
+      frame.src = url;
+      viewer.classList.add("open");
+    };
+
+    window.closeAdminViewer = function () {
+      const viewer = document.getElementById("adminViewer");
+      const frame = document.getElementById("adminViewerFrame");
+      if (viewer) viewer.classList.remove("open");
+      if (frame) frame.src = "about:blank";
+      document.querySelectorAll("#adminPagesMenu .sub-link").forEach((el) => el.classList.remove("active"));
+    };
+
+    document.addEventListener("admin-page-select", (e) => {
+      window.openAdminPageInViewer(e.detail?.url, e.detail?.title);
+    });
+
+    async function mountSidebar() {
+      const container = document.getElementById("sidebarContainer");
+      const res = await fetch("../../sidebar/sidebar.html");
+      if (!res.ok) return;
+
+      const html = await res.text();
+      const temp = document.createElement("div");
+      temp.innerHTML = html;
+
+      temp.querySelectorAll("style, button, aside").forEach((el) => {
+        container.appendChild(el.cloneNode(true));
+      });
+
+      temp.querySelectorAll("script").forEach((oldScript) => {
+        const newScript = document.createElement("script");
+        newScript.textContent = oldScript.textContent;
+        document.body.appendChild(newScript);
+      });
+
+      if (typeof initSidebar === "function") {
+        await initSidebar(db, { pathPrefix: "../../" });
+      }
+    }
+
+    mountSidebar();
+  </script>
 </body>
 </html>
 
