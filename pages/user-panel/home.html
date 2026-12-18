@@ -13,10 +13,22 @@
       background: #000000;
       color: #ffffff;
       font-family: sans-serif;
+      padding-bottom: 80px;
+    }
+
+    #sidebarContainer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 90;
+    }
+
+    .home-center {
+      min-height: calc(100vh - 64px);
       display: flex;
       justify-content: center;
       align-items: center;
-      padding-bottom: 80px;
+      padding: 20px;
     }
 
     /* Inline Admin Viewer (No full reload) */
@@ -106,7 +118,9 @@
 <body>
   <div id="sidebarContainer"></div>
 
-  <h1 id="homeHeading">home page</h1>
+  <main class="home-center">
+    <h1 id="homeHeading">home page</h1>
+  </main>
 
   <section class="admin-viewer" id="adminViewer" aria-label="Admin Page Viewer">
     <div class="admin-viewer-bar">
@@ -152,13 +166,9 @@
       document.querySelectorAll("#adminPagesMenu .sub-link").forEach((el) => el.classList.remove("active"));
     };
 
-    document.addEventListener("admin-page-select", (e) => {
-      window.openAdminPageInViewer(e.detail?.url, e.detail?.title);
-    });
-
     async function mountSidebar() {
       const container = document.getElementById("sidebarContainer");
-      const res = await fetch("../../sidebar/sidebar.html");
+      const res = await fetch("../../sidebar/sidebar.html", { cache: "no-store" });
       if (!res.ok) return;
 
       const html = await res.text();
@@ -184,4 +194,3 @@
   </script>
 </body>
 </html>
-
