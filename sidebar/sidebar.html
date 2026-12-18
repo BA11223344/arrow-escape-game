@@ -26,11 +26,32 @@
     text-align: left;
     font-size: 14px;
     cursor: pointer;
+    text-decoration: none;
+    display: block;
   }
   .nav-btn.active {
     background: #2563eb;
     border-color: #2563eb;
     font-weight: bold;
+  }
+  .sub-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-left: 8px;
+  }
+  .sub-link {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+  }
+  .sub-link:hover {
+    background: #0f172a;
+    border-color: #334155;
+    color: #ffffff;
   }
 </style>
 
@@ -38,6 +59,18 @@
   <h3>Control Menu</h3>
   <button class="nav-btn active" id="btnUserPanel" onclick="switchPanel('user')">User Panel</button>
   <button class="nav-btn" id="btnAdminPanel" onclick="switchPanel('admin')">Admin Panel</button>
+
+  <div class="sub-links" id="adminPagesMenu">
+    <a class="sub-link" href="pages/admin-panel/analytics.html">1. Analytics</a>
+    <a class="sub-link" href="pages/admin-panel/branding.html">2. Branding</a>
+    <a class="sub-link" href="pages/admin-panel/subscription.html">3. Subscription Settings</a>
+    <a class="sub-link" href="pages/admin-panel/levels.html">4. Levels Settings</a>
+    <a class="sub-link" href="pages/admin-panel/privacy-policy.html">5. Privacy Policy</a>
+    <a class="sub-link" href="pages/admin-panel/marketing.html">6. Marketing & Campaigns</a>
+    <a class="sub-link" href="pages/admin-panel/theme-mode.html">7. White / Dark Mode</a>
+    <a class="sub-link" href="pages/admin-panel/audio.html">8. Audio Settings</a>
+    <a class="sub-link" href="pages/admin-panel/user-management.html">9. User Management</a>
+  </div>
 </aside>
 
 <script>
@@ -62,5 +95,5 @@
     }
     return isRootAdmin;
   }
-</script>
-
+      </script>
+      
