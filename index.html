@@ -28,7 +28,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 20px;
+      padding: 20px 20px 88px;
     }
     .card {
       background: #1e293b;
@@ -41,8 +41,40 @@
     }
     img { max-height: 70px; margin-bottom: 12px; display: none; }
     #status { color: #38bdf8; font-size: 14px; margin-top: 10px; }
-    .panel-view { display: none; }
-    .panel-view.active { display: block; }
+
+    /* Bottom Icon-Only Navigation (Live Links) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 50;
+    }
+    .bottom-nav a {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    .bottom-nav a.active {
+      color: #ffffff;
+      background: #2563eb;
+    }
+    .bottom-nav svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
   </style>
 </head>
 <body>
@@ -52,44 +84,31 @@
 
   <!-- Main Content -->
   <main class="main-area">
-    <!-- Phase 1: User Panel -->
-    <div class="card panel-view active" id="userPanel">
+    <div class="card" id="userPanel">
       <img id="logo" alt="Brand Logo" />
       <h1 id="title">Loading...</h1>
       <p id="status">Connecting to Supabase...</p>
     </div>
-
-    <!-- Phase 2: Admin Panel Placeholder -->
-    <div class="card panel-view" id="adminPanel">
-      <h2>Admin Panel</h2>
-      <p style="color: #94a3b8; font-size: 14px;">Root Admin verified. Next step mein yahan controls lagayenge.</p>
-    </div>
   </main>
+
+  <!-- Bottom Bar: Home, Notifications, Me (Icons Only) -->
+  <nav class="bottom-nav" aria-label="User Navigation">
+    <a href="index.html" class="active" aria-label="Home" title="Home">
+      <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v10h-5v-6h-2v6H6V11H3l9-8z"/></svg>
+    </a>
+    <a href="pages/user-panel/notifications.html" aria-label="Notifications" title="Notifications">
+      <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+    </a>
+    <a href="pages/user-panel/me.html" aria-label="Me" title="Me">
+      <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12zm0 2.5c-4.42 0-8 2.24-8 5V21h16v-1.5c0-2.76-3.58-5-8-5z"/></svg>
+    </a>
+  </nav>
 
   <script>
     const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    function switchPanel(panel) {
-      const userPanel = document.getElementById("userPanel");
-      const adminPanel = document.getElementById("adminPanel");
-      const btnUser = document.getElementById("btnUserPanel");
-      const btnAdmin = document.getElementById("btnAdminPanel");
-
-      if (panel === "admin") {
-        userPanel.classList.remove("active");
-        adminPanel.classList.add("active");
-        if (btnUser) btnUser.classList.remove("active");
-        if (btnAdmin) btnAdmin.classList.add("active");
-      } else {
-        adminPanel.classList.remove("active");
-        userPanel.classList.add("active");
-        if (btnAdmin) btnAdmin.classList.remove("active");
-        if (btnUser) btnUser.classList.add("active");
-      }
-    }
 
     async function mountSidebar() {
       const container = document.getElementById("sidebarContainer");
@@ -132,7 +151,6 @@
       document.getElementById("title").textContent = data.game_title;
       document.title = data.game_title;
       document.getElementById("userPanel").style.borderTopColor = data.primary_color;
-      document.getElementById("adminPanel").style.borderTopColor = data.primary_color;
 
       if (data.logo_url) {
         const logo = document.getElementById("logo");
@@ -153,4 +171,3 @@
   </script>
 </body>
 </html>
-
