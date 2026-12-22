@@ -28,13 +28,13 @@
       padding: 14px 14px 78px;
       max-width: 480px;
       margin: 0 auto;
-      gap: 12px;
     }
 
     .top-bar {
       display: flex;
       align-items: center;
       gap: 10px;
+      margin-bottom: 14px;
       flex-shrink: 0;
     }
     .back-arrow {
@@ -61,215 +61,175 @@
       font-size: 18px;
     }
 
-    .hero-card {
+    .row-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-      min-height: 0;
-      justify-content: space-between;
+      padding: 14px 16px;
+      cursor: pointer;
     }
-    body.light-mode .hero-card {
+    body.light-mode .row-card {
       background: #ffffff;
       border-color: #cbd5e1;
     }
-
-    .badge {
-      display: inline-flex;
-      align-self: flex-start;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: #0f172a;
-      color: #38bdf8;
-      border: 1px solid #334155;
-    }
-    .badge.active {
-      color: #4ade80;
-      border-color: #166534;
-      background: #052e16;
-    }
-    body.light-mode .badge {
-      background: #e2e8f0;
-      color: #0369a1;
-      border-color: #cbd5e1;
-    }
-    body.light-mode .badge.active {
-      background: #dcfce7;
-      color: #15803d;
-      border-color: #86efac;
-    }
-
-    .price-box {
+    .row-left {
       display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: #0f172a;
-      border: 1px solid #334155;
+      align-items: center;
+      gap: 12px;
     }
-    body.light-mode .price-box {
-      background: #f8fafc;
-      border-color: #cbd5e1;
-    }
-    .price-amount {
-      font-size: 28px;
-      font-weight: 800;
-      color: #38bdf8;
-    }
-    .price-note {
-      font-size: 12px;
-      color: #94a3b8;
-    }
-    body.light-mode .price-note {
-      color: #475569;
-    }
-
-    .benefits {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 13px;
-    }
-    .benefits li {
-      padding: 8px 10px;
+    .ad-icon {
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      background: #0f172a99;
-      border: 1px solid #33415566;
-    }
-    body.light-mode .benefits li {
-      background: #f1f5f9;
-      border-color: #e2e8f0;
-    }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-    .gpay-btn {
-      width: 100%;
-      height: 46px;
-      border: none;
-      border-radius: 12px;
-      background: #2563eb;
+      background: #ef4444;
       color: #ffffff;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-    }
-    .gpay-btn:disabled {
-      opacity: 0.65;
-      cursor: default;
-    }
-    .gpay-pill {
-      background: #ffffff;
-      color: #0f172a;
-      font-size: 11px;
       font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
+      font-size: 13px;
+      flex-shrink: 0;
     }
-    .status-text {
-      min-height: 18px;
-      font-size: 12.5px;
+    .row-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .row-sub {
+      font-size: 12px;
       color: #94a3b8;
-      text-align: center;
+      margin-top: 2px;
     }
-    body.light-mode .status-text {
+    body.light-mode .row-sub {
       color: #475569;
     }
+    .row-right {
+      font-size: 14px;
+      font-weight: 700;
+      color: #38bdf8;
+      white-space: nowrap;
+    }
+    .row-right.active {
+      color: #4ade80;
+    }
+    body.light-mode .row-right.active {
+      color: #15803d;
+    }
 
-    /* Confirm Sheet */
+    /* Google Play Bottom Sheet */
     .sheet-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.72);
+      background: rgba(0, 0, 0, 0.55);
       display: none;
       align-items: flex-end;
       justify-content: center;
-      padding: 14px 14px 78px;
       z-index: 60;
     }
     .sheet-backdrop.open {
       display: flex;
     }
-    .sheet-card {
+    .gp-sheet {
       width: 100%;
-      max-width: 460px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 16px;
+      max-width: 480px;
+      background: #ffffff;
+      color: #0f172a;
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      padding: 18px 18px 22px;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.35);
+    }
+    .gp-brand {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1f2937;
+      margin-bottom: 14px;
+    }
+    .gp-item {
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .gp-item-left {
+      display: flex;
+      align-items: center;
       gap: 12px;
     }
-    body.light-mode .sheet-card {
-      background: #ffffff;
-      border-color: #cbd5e1;
-    }
-    .sheet-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .sheet-head h2 {
-      margin: 0;
-      font-size: 16px;
-    }
-    .close-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: transparent;
-      color: inherit;
-      font-size: 18px;
-      cursor: pointer;
-    }
-    .sheet-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 13.5px;
-      padding: 6px 0;
-      border-bottom: 1px solid #33415555;
-    }
-    .sheet-actions {
-      display: flex;
-      gap: 8px;
-    }
-    .btn-secondary {
-      flex: 1;
-      height: 42px;
+    .gp-logo {
+      width: 44px;
+      height: 44px;
       border-radius: 10px;
-      border: 1px solid #334155;
-      background: transparent;
-      color: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-confirm {
-      flex: 2;
-      height: 42px;
-      border-radius: 10px;
-      border: none;
-      background: #16a34a;
+      background: #1d4ed8;
       color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .gp-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+    }
+    .gp-desc {
+      font-size: 12.5px;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+    .gp-price {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .gp-price strong {
+      font-size: 16px;
+      color: #111827;
+    }
+    .gp-price div {
+      font-size: 11.5px;
+      color: #6b7280;
+    }
+    .gp-method {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 14px;
+    }
+    .gp-method-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .gpay-tag {
+      background: #111827;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 5px;
+    }
+    .gp-note {
+      font-size: 12px;
+      color: #6b7280;
+      margin: 12px 0 14px;
+    }
+    .gp-buy-btn {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 999px;
+      background: #1a73e8;
+      color: #ffffff;
+      font-size: 15px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -323,48 +283,47 @@
       <h1>Remove Ads</h1>
     </div>
 
-    <section class="hero-card">
-      <div>
-        <span class="badge" id="planBadge">STANDARD</span>
-        <h2 style="margin: 10px 0 4px; font-size: 20px;">Ad-Free Pass</h2>
-        <div class="price-box">
-          <div>
-            <div class="price-amount">$1.00</div>
-            <div class="price-note">App Subscription</div>
-          </div>
-          <div class="price-note" id="accountLabel">Guest Mode</div>
+    <div class="row-card sound-tap" id="openCheckoutRow" role="button" tabindex="0">
+      <div class="row-left">
+        <div class="ad-icon">Ad</div>
+        <div>
+          <div class="row-title">Remove Ads</div>
+          <div class="row-sub" id="rowSub">Google Pay &bull; App Subscription</div>
         </div>
-
-        <ul class="benefits">
-          <li>Zero banner &amp; inter-level ads</li>
-          <li>Faster puzzle board transitions</li>
-          <li>Synced to your account record</li>
-        </ul>
       </div>
-
-      <div class="actions">
-        <button class="gpay-btn sound-tap" id="openGPayBtn" type="button">
-          <span class="gpay-pill">G Pay</span>
-          <span id="gpayLabel">Pay $1.00 with Google Pay</span>
-        </button>
-        <div class="status-text" id="statusText"></div>
-      </div>
-    </section>
+      <div class="row-right" id="rowPrice">$1.00 &rsaquo;</div>
+    </div>
   </div>
 
-  <div class="sheet-backdrop" id="gpaySheet" aria-hidden="true">
-    <div class="sheet-card" role="dialog" aria-label="Google Pay Checkout">
-      <div class="sheet-head">
-        <h2>Google Pay Checkout</h2>
-        <button class="close-btn sound-tap" id="closeGPayBtn" type="button" aria-label="Close">&times;</button>
+  <div class="sheet-backdrop" id="checkoutSheet" aria-hidden="true">
+    <div class="gp-sheet" role="dialog" aria-label="Google Play">
+      <div class="gp-brand">Google Play</div>
+
+      <div class="gp-item">
+        <div class="gp-item-left">
+          <div class="gp-logo">AR</div>
+          <div>
+            <div class="gp-name">Arrow Escape No Ads</div>
+            <div class="gp-desc" id="gpAccount">Arrow Escape Puzzle</div>
+          </div>
+        </div>
+        <div class="gp-price">
+          <strong>$1.00</strong>
+          <div>+ tax</div>
+        </div>
       </div>
-      <div class="sheet-row"><span>Item</span><strong>Remove Ads Pass</strong></div>
-      <div class="sheet-row"><span>Method</span><strong>Google Pay</strong></div>
-      <div class="sheet-row"><span>Total</span><strong>$1.00</strong></div>
-      <div class="sheet-actions">
-        <button class="btn-secondary sound-tap" id="cancelGPayBtn" type="button">Cancel</button>
-        <button class="btn-confirm sound-tap" id="confirmGPayBtn" type="button">Confirm $1.00</button>
+
+      <div class="gp-method">
+        <div class="gp-method-left">
+          <span class="gpay-tag">G Pay</span>
+          <span>Google Pay</span>
+        </div>
+        <span>&rsaquo;</span>
       </div>
+
+      <div class="gp-note">Tap "1-tap buy" to remove ads and save your upgrade.</div>
+
+      <button class="gp-buy-btn sound-tap" id="oneTapBuyBtn" type="button">1-tap buy</button>
     </div>
   </div>
 
@@ -386,14 +345,15 @@
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const email = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
-    const badgeEl = document.getElementById("planBadge");
-    const accountLabelEl = document.getElementById("accountLabel");
-    const openGPayBtn = document.getElementById("openGPayBtn");
-    const gpayLabelEl = document.getElementById("gpayLabel");
-    const statusEl = document.getElementById("statusText");
-    const sheetEl = document.getElementById("gpaySheet");
+    const openRow = document.getElementById("openCheckoutRow");
+    const sheet = document.getElementById("checkoutSheet");
+    const rowSub = document.getElementById("rowSub");
+    const rowPrice = document.getElementById("rowPrice");
+    const gpAccount = document.getElementById("gpAccount");
+    const buyBtn = document.getElementById("oneTapBuyBtn");
 
     let userSettings = { touch_sound: true, dark_mode: true };
+    let isAdFree = false;
 
     function applySettings(s) {
       userSettings = { ...userSettings, ...s };
@@ -416,11 +376,11 @@
       } catch (e) {}
     }
 
-    function setActiveUI(active) {
-      badgeEl.textContent = active ? "AD-FREE ACTIVE" : "STANDARD";
-      badgeEl.classList.toggle("active", Boolean(active));
-      openGPayBtn.disabled = Boolean(active);
-      gpayLabelEl.textContent = active ? "Ads Removed ($1.00 Active)" : "Pay $1.00 with Google Pay";
+    function setAdFreeState(active) {
+      isAdFree = Boolean(active);
+      rowPrice.textContent = isAdFree ? "Active" : "$1.00 ›";
+      rowPrice.classList.toggle("active", isAdFree);
+      rowSub.textContent = isAdFree ? "Ads removed" : "Google Pay • App Subscription";
     }
 
     async function loadUserSettings() {
@@ -441,11 +401,11 @@
     }
 
     async function loadSubscription() {
-      accountLabelEl.textContent = email || "Guest Mode";
+      gpAccount.textContent = email || "Arrow Escape Puzzle";
       const localSub = JSON.parse(localStorage.getItem("user_subscription") || "null");
-      if (localSub?.ads_removed) setActiveUI(true);
-
+      if (localSub?.ads_removed) setAdFreeState(true);
       if (!email) return;
+
       const { data, error } = await db
         .from("user_subscriptions")
         .select("*")
@@ -454,27 +414,31 @@
 
       if (!error && data) {
         localStorage.setItem("user_subscription", JSON.stringify(data));
-        setActiveUI(Boolean(data.ads_removed && data.status === "active"));
+        setAdFreeState(Boolean(data.ads_removed && data.status === "active"));
       }
     }
 
-    function closeSheet() {
-      sheetEl.classList.remove("open");
-      sheetEl.setAttribute("aria-hidden", "true");
-    }
-
-    openGPayBtn.addEventListener("click", () => {
-      sheetEl.classList.add("open");
-      sheetEl.setAttribute("aria-hidden", "false");
+    openRow.addEventListener("click", () => {
+      if (isAdFree) return;
+      sheet.classList.add("open");
+      sheet.setAttribute("aria-hidden", "false");
     });
 
-    document.getElementById("closeGPayBtn").addEventListener("click", closeSheet);
-    document.getElementById("cancelGPayBtn").addEventListener("click", closeSheet);
-    sheetEl.addEventListener("click", (e) => {
-      if (e.target === sheetEl) closeSheet();
+    openRow.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openRow.click();
+      }
     });
 
-    document.getElementById("confirmGPayBtn").addEventListener("click", async () => {
+    sheet.addEventListener("click", (e) => {
+      if (e.target === sheet) {
+        sheet.classList.remove("open");
+        sheet.setAttribute("aria-hidden", "true");
+      }
+    });
+
+    buyBtn.addEventListener("click", async () => {
       const record = {
         user_email: email || "guest_" + (localStorage.getItem("device_id") || "local"),
         plan_name: "ad_free_monthly",
@@ -486,21 +450,14 @@
       };
 
       localStorage.setItem("user_subscription", JSON.stringify(record));
-      setActiveUI(true);
-      closeSheet();
+      setAdFreeState(true);
+      sheet.classList.remove("open");
+      sheet.setAttribute("aria-hidden", "true");
 
-      if (!email) {
-        statusEl.textContent = "Activated on this device.";
-        return;
-      }
-
-      const { error } = await db
+      if (!email) return;
+      await db
         .from("user_subscriptions")
         .upsert(record, { onConflict: "user_email" });
-
-      statusEl.textContent = error
-        ? "Saved locally; sync pending."
-        : "Upgrade saved to your account.";
     });
 
     document.querySelectorAll(".sound-tap").forEach((el) => {
