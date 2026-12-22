@@ -1,1 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Remove Ads</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000000;
+      color: #ffffff;
+      font-family: sans-serif;
+    }
+    body.light-mode {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
 
+    .app-shell {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 14px 78px;
+      max-width: 480px;
+      margin: 0 auto;
+      gap: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .back-arrow {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: inherit;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    body.light-mode .back-arrow {
+      border-color: #cbd5e1;
+      background: #ffffff;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .hero-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      justify-content: space-between;
+    }
+    body.light-mode .hero-card {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #0f172a;
+      color: #38bdf8;
+      border: 1px solid #334155;
+    }
+    .badge.active {
+      color: #4ade80;
+      border-color: #166534;
+      background: #052e16;
+    }
+    body.light-mode .badge {
+      background: #e2e8f0;
+      color: #0369a1;
+      border-color: #cbd5e1;
+    }
+    body.light-mode .badge.active {
+      background: #dcfce7;
+      color: #15803d;
+      border-color: #86efac;
+    }
+
+    .price-box {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+    }
+    body.light-mode .price-box {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .price-amount {
+      font-size: 28px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    .price-note {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    body.light-mode .price-note {
+      color: #475569;
+    }
+
+    .benefits {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+    }
+    .benefits li {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #0f172a99;
+      border: 1px solid #33415566;
+    }
+    body.light-mode .benefits li {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .gpay-btn {
+      width: 100%;
+      height: 46px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .gpay-btn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+    .gpay-pill {
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .status-text {
+      min-height: 18px;
+      font-size: 12.5px;
+      color: #94a3b8;
+      text-align: center;
+    }
+    body.light-mode .status-text {
+      color: #475569;
+    }
+
+    /* Confirm Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px 14px 78px;
+      z-index: 60;
+    }
+    .sheet-backdrop.open {
+      display: flex;
+    }
+    .sheet-card {
+      width: 100%;
+      max-width: 460px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    body.light-mode .sheet-card {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sheet-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: inherit;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .sheet-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      padding: 6px 0;
+      border-bottom: 1px solid #33415555;
+    }
+    .sheet-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-secondary {
+      flex: 1;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-confirm {
+      flex: 2;
+      height: 42px;
+      border-radius: 10px;
+      border: none;
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Bottom Icon-Only Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 50;
+    }
+    body.light-mode .bottom-nav {
+      background: #ffffff;
+      border-top-color: #cbd5e1;
+    }
+    .bottom-nav a {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    body.light-mode .bottom-nav a {
+      color: #475569;
+    }
+    .bottom-nav a.active {
+      color: #ffffff;
+      background: #2563eb;
+    }
+    .bottom-nav svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-bar">
+      <a class="back-arrow sound-tap" href="../me.html" aria-label="Back" title="Back">&larr;</a>
+      <h1>Remove Ads</h1>
+    </div>
+
+    <section class="hero-card">
+      <div>
+        <span class="badge" id="planBadge">STANDARD</span>
+        <h2 style="margin: 10px 0 4px; font-size: 20px;">Ad-Free Pass</h2>
+        <div class="price-box">
+          <div>
+            <div class="price-amount">$1.00</div>
+            <div class="price-note">App Subscription</div>
+          </div>
+          <div class="price-note" id="accountLabel">Guest Mode</div>
+        </div>
+
+        <ul class="benefits">
+          <li>Zero banner &amp; inter-level ads</li>
+          <li>Faster puzzle board transitions</li>
+          <li>Synced to your account record</li>
+        </ul>
+      </div>
+
+      <div class="actions">
+        <button class="gpay-btn sound-tap" id="openGPayBtn" type="button">
+          <span class="gpay-pill">G Pay</span>
+          <span id="gpayLabel">Pay $1.00 with Google Pay</span>
+        </button>
+        <div class="status-text" id="statusText"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sheet-backdrop" id="gpaySheet" aria-hidden="true">
+    <div class="sheet-card" role="dialog" aria-label="Google Pay Checkout">
+      <div class="sheet-head">
+        <h2>Google Pay Checkout</h2>
+        <button class="close-btn sound-tap" id="closeGPayBtn" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="sheet-row"><span>Item</span><strong>Remove Ads Pass</strong></div>
+      <div class="sheet-row"><span>Method</span><strong>Google Pay</strong></div>
+      <div class="sheet-row"><span>Total</span><strong>$1.00</strong></div>
+      <div class="sheet-actions">
+        <button class="btn-secondary sound-tap" id="cancelGPayBtn" type="button">Cancel</button>
+        <button class="btn-confirm sound-tap" id="confirmGPayBtn" type="button">Confirm $1.00</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="User Navigation">
+    <a class="sound-tap" href="../home.html" aria-label="Home" title="Home">
+      <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v10h-5v-6h-2v6H6V11H3l9-8z"/></svg>
+    </a>
+    <a class="sound-tap" href="../notifications.html" aria-label="Notifications" title="Notifications">
+      <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+    </a>
+    <a class="sound-tap active" href="../me.html" aria-label="Me" title="Me">
+      <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12zm0 2.5c-4.42 0-8 2.24-8 5V21h16v-1.5c0-2.76-3.58-5-8-5z"/></svg>
+    </a>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const email = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
+    const badgeEl = document.getElementById("planBadge");
+    const accountLabelEl = document.getElementById("accountLabel");
+    const openGPayBtn = document.getElementById("openGPayBtn");
+    const gpayLabelEl = document.getElementById("gpayLabel");
+    const statusEl = document.getElementById("statusText");
+    const sheetEl = document.getElementById("gpaySheet");
+
+    let userSettings = { touch_sound: true, dark_mode: true };
+
+    function applySettings(s) {
+      userSettings = { ...userSettings, ...s };
+      document.body.classList.toggle("light-mode", userSettings.dark_mode === false);
+    }
+
+    function playTapSound() {
+      if (!userSettings.touch_sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 520;
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    function setActiveUI(active) {
+      badgeEl.textContent = active ? "AD-FREE ACTIVE" : "STANDARD";
+      badgeEl.classList.toggle("active", Boolean(active));
+      openGPayBtn.disabled = Boolean(active);
+      gpayLabelEl.textContent = active ? "Ads Removed ($1.00 Active)" : "Pay $1.00 with Google Pay";
+    }
+
+    async function loadUserSettings() {
+      const local = JSON.parse(localStorage.getItem("user_settings") || "null");
+      if (local) applySettings(local);
+      if (!email) return;
+
+      const { data, error } = await db
+        .from("user_settings")
+        .select("*")
+        .eq("user_email", email)
+        .maybeSingle();
+
+      if (!error && data) {
+        applySettings(data);
+        localStorage.setItem("user_settings", JSON.stringify(data));
+      }
+    }
+
+    async function loadSubscription() {
+      accountLabelEl.textContent = email || "Guest Mode";
+      const localSub = JSON.parse(localStorage.getItem("user_subscription") || "null");
+      if (localSub?.ads_removed) setActiveUI(true);
+
+      if (!email) return;
+      const { data, error } = await db
+        .from("user_subscriptions")
+        .select("*")
+        .eq("user_email", email)
+        .maybeSingle();
+
+      if (!error && data) {
+        localStorage.setItem("user_subscription", JSON.stringify(data));
+        setActiveUI(Boolean(data.ads_removed && data.status === "active"));
+      }
+    }
+
+    function closeSheet() {
+      sheetEl.classList.remove("open");
+      sheetEl.setAttribute("aria-hidden", "true");
+    }
+
+    openGPayBtn.addEventListener("click", () => {
+      sheetEl.classList.add("open");
+      sheetEl.setAttribute("aria-hidden", "false");
+    });
+
+    document.getElementById("closeGPayBtn").addEventListener("click", closeSheet);
+    document.getElementById("cancelGPayBtn").addEventListener("click", closeSheet);
+    sheetEl.addEventListener("click", (e) => {
+      if (e.target === sheetEl) closeSheet();
+    });
+
+    document.getElementById("confirmGPayBtn").addEventListener("click", async () => {
+      const record = {
+        user_email: email || "guest_" + (localStorage.getItem("device_id") || "local"),
+        plan_name: "ad_free_monthly",
+        price_usd: 1.0,
+        payment_method: "google_pay",
+        status: "active",
+        ads_removed: true,
+        updated_at: new Date().toISOString()
+      };
+
+      localStorage.setItem("user_subscription", JSON.stringify(record));
+      setActiveUI(true);
+      closeSheet();
+
+      if (!email) {
+        statusEl.textContent = "Activated on this device.";
+        return;
+      }
+
+      const { error } = await db
+        .from("user_subscriptions")
+        .upsert(record, { onConflict: "user_email" });
+
+      statusEl.textContent = error
+        ? "Saved locally; sync pending."
+        : "Upgrade saved to your account.";
+    });
+
+    document.querySelectorAll(".sound-tap").forEach((el) => {
+      el.addEventListener("click", playTapSound);
+    });
+
+    loadUserSettings();
+    loadSubscription();
+  </script>
+</body>
+</html>
