@@ -1,1 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>About</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000000;
+      color: #ffffff;
+      font-family: sans-serif;
+    }
+    body.light-mode {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .app-shell {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 14px 76px;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+    .back-btn {
+      color: inherit;
+      text-decoration: none;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 13px;
+    }
+    body.light-mode .back-btn {
+      border-color: #cbd5e1;
+      background: #ffffff;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    /* Info Card */
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    body.light-mode .card {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      border-bottom: 1px solid #33415555;
+    }
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+    .muted {
+      color: #94a3b8;
+    }
+    body.light-mode .muted {
+      color: #475569;
+    }
+
+    /* Compact FAQ Section */
+    .faq-title {
+      font-size: 14px;
+      font-weight: bold;
+      margin: 4px 0 6px;
+      flex-shrink: 0;
+    }
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-height: 0;
+    }
+    details.faq-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+    }
+    body.light-mode details.faq-item {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+    details.faq-item summary {
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.faq-item summary::after {
+      content: "+";
+      font-size: 15px;
+      color: #38bdf8;
+    }
+    details.faq-item[open] summary::after {
+      content: "−";
+    }
+    details.faq-item p {
+      margin: 6px 0 0;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+    body.light-mode details.faq-item p {
+      color: #334155;
+    }
+
+    /* Bottom Icon-Only Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 64px;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 50;
+    }
+    body.light-mode .bottom-nav {
+      background: #ffffff;
+      border-top-color: #cbd5e1;
+    }
+    .bottom-nav a {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    body.light-mode .bottom-nav a {
+      color: #475569;
+    }
+    .bottom-nav a.active {
+      color: #ffffff;
+      background: #2563eb;
+    }
+    .bottom-nav svg {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="top-bar">
+      <a class="back-btn sound-tap" href="../me.html">Back</a>
+      <h1>About &amp; Help</h1>
+    </div>
+
+    <div class="card">
+      <div class="meta-row"><span class="muted">Game</span><span>Arrow Escape Puzzle</span></div>
+      <div class="meta-row"><span class="muted">Version / Model</span><span>v1.0.0 (Web Demo)</span></div>
+      <div class="meta-row"><span class="muted">Privacy</span><span>Settings stored securely</span></div>
+    </div>
+
+    <div class="faq-title">Help / FAQ</div>
+    <div class="faq-list">
+      <details class="faq-item" name="faq">
+        <summary>What is this game?</summary>
+        <p>Arrow Escape is a clean puzzle game where you tap arrows in the right order to clear the board.</p>
+      </details>
+
+      <details class="faq-item" name="faq">
+        <summary>How do I remove ads?</summary>
+        <p>Go to Me &rarr; Remove Ads to view the ad-free upgrade options.</p>
+      </details>
+
+      <details class="faq-item" name="faq">
+        <summary>How do I turn off sound or vibration?</summary>
+        <p>Open Me &rarr; Settings and toggle Touch Sound, Vibration, or Background Music.</p>
+      </details>
+
+      <details class="faq-item" name="faq">
+        <summary>How do I switch Dark / Light mode?</summary>
+        <p>Open Me &rarr; Settings and toggle Dark Mode. It applies across all pages.</p>
+      </details>
+
+      <details class="faq-item" name="faq">
+        <summary>Are my settings saved?</summary>
+        <p>Yes, saved locally and synced to your account when logged in.</p>
+      </details>
+
+      <details class="faq-item" name="faq">
+        <summary>Is my data private?</summary>
+        <p>Yes, only basic game preferences are stored to keep your experience smooth.</p>
+      </details>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" aria-label="User Navigation">
+    <a class="sound-tap" href="../home.html" aria-label="Home" title="Home">
+      <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v10h-5v-6h-2v6H6V11H3l9-8z"/></svg>
+    </a>
+    <a class="sound-tap" href="../notifications.html" aria-label="Notifications" title="Notifications">
+      <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+    </a>
+    <a class="sound-tap active" href="../me.html" aria-label="Me" title="Me">
+      <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12zm0 2.5c-4.42 0-8 2.24-8 5V21h16v-1.5c0-2.76-3.58-5-8-5z"/></svg>
+    </a>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let userSettings = { touch_sound: true, dark_mode: true };
+
+    function applySettings(s) {
+      userSettings = { ...userSettings, ...s };
+      document.body.classList.toggle("light-mode", userSettings.dark_mode === false);
+    }
+
+    function playTapSound() {
+      if (!userSettings.touch_sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 520;
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    async function loadUserSettings() {
+      const local = JSON.parse(localStorage.getItem("user_settings") || "null");
+      if (local) applySettings(local);
+
+      const email = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
+      if (!email) return;
+      const { data, error } = await db
+        .from("user_settings")
+        .select("*")
+        .eq("user_email", email)
+        .maybeSingle();
+
+      if (!error && data) {
+        applySettings(data);
+        localStorage.setItem("user_settings", JSON.stringify(data));
+      }
+    }
+
+    document.querySelectorAll(".sound-tap, summary").forEach((el) => {
+      el.addEventListener("click", playTapSound);
+    });
+
+    loadUserSettings();
+  </script>
+</body>
+</html>
 
