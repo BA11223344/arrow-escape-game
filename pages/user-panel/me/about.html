@@ -37,15 +37,22 @@
       margin-bottom: 10px;
       flex-shrink: 0;
     }
-    .back-btn {
+    .back-arrow {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
       color: inherit;
       text-decoration: none;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      line-height: 1;
+      flex-shrink: 0;
     }
-    body.light-mode .back-btn {
+    body.light-mode .back-arrow {
       border-color: #cbd5e1;
       background: #ffffff;
     }
@@ -54,7 +61,6 @@
       font-size: 18px;
     }
 
-    /* Info Card */
     .card {
       background: #1e293b;
       border: 1px solid #334155;
@@ -72,11 +78,19 @@
     .meta-row {
       display: flex;
       justify-content: space-between;
-      padding: 3px 0;
+      align-items: center;
+      padding: 5px 0;
       border-bottom: 1px solid #33415555;
     }
     .meta-row:last-child {
       border-bottom: none;
+    }
+    .meta-row.clickable {
+      cursor: pointer;
+    }
+    .meta-link {
+      color: #38bdf8;
+      font-weight: 600;
     }
     .muted {
       color: #94a3b8;
@@ -85,7 +99,6 @@
       color: #475569;
     }
 
-    /* Compact FAQ Section */
     .faq-title {
       font-size: 14px;
       font-weight: bold;
@@ -135,6 +148,80 @@
       color: #334155;
     }
 
+    /* Privacy Policy Article Sheet */
+    .policy-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 14px 80px;
+      z-index: 60;
+    }
+    .policy-backdrop.open {
+      display: flex;
+    }
+    .policy-article {
+      width: 100%;
+      max-width: 460px;
+      max-height: 100%;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+    body.light-mode .policy-article {
+      background: #ffffff;
+      border-color: #cbd5e1;
+    }
+    .policy-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #33415555;
+      padding-bottom: 8px;
+    }
+    .policy-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .close-policy {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: inherit;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .policy-body {
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+    body.light-mode .policy-body {
+      color: #334155;
+    }
+    .policy-body h3 {
+      margin: 8px 0 3px;
+      font-size: 13px;
+      color: #f8fafc;
+    }
+    body.light-mode .policy-body h3 {
+      color: #0f172a;
+    }
+    .policy-body p {
+      margin: 0 0 6px;
+    }
+
     /* Bottom Icon-Only Navigation */
     .bottom-nav {
       position: fixed;
@@ -180,14 +267,17 @@
 <body>
   <div class="app-shell">
     <div class="top-bar">
-      <a class="back-btn sound-tap" href="../me.html">Back</a>
+      <a class="back-arrow sound-tap" href="../me.html" aria-label="Back" title="Back">&larr;</a>
       <h1>About &amp; Help</h1>
     </div>
 
     <div class="card">
       <div class="meta-row"><span class="muted">Game</span><span>Arrow Escape Puzzle</span></div>
       <div class="meta-row"><span class="muted">Version / Model</span><span>v1.0.0 (Web Demo)</span></div>
-      <div class="meta-row"><span class="muted">Privacy</span><span>Settings stored securely</span></div>
+      <div class="meta-row clickable sound-tap" id="openPrivacy" role="button" tabindex="0">
+        <span class="muted">Privacy</span>
+        <span class="meta-link">Read Policy &rsaquo;</span>
+      </div>
     </div>
 
     <div class="faq-title">Help / FAQ</div>
@@ -222,6 +312,26 @@
         <p>Yes, only basic game preferences are stored to keep your experience smooth.</p>
       </details>
     </div>
+  </div>
+
+  <div class="policy-backdrop" id="policyModal" aria-hidden="true">
+    <article class="policy-article" aria-label="Privacy Policy">
+      <div class="policy-head">
+        <h2>Privacy Policy</h2>
+        <button class="close-policy sound-tap" id="closePrivacy" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="policy-body">
+        <p><strong>Effective Date:</strong> December 2026</p>
+        <h3>1. Information We Store</h3>
+        <p>Arrow Escape Puzzle stores only essential gameplay preferences such as touch sound, vibration, music, and theme mode on your device and, when signed in, synced to your account.</p>
+        <h3>2. Ads &amp; Analytics</h3>
+        <p>Standard non-personal performance metrics may be used to keep levels balanced and load reliably. Ad-free preferences apply once unlocked.</p>
+        <h3>3. Data Sharing</h3>
+        <p>We do not sell personal contact details or private messages to third parties.</p>
+        <h3>4. Your Control</h3>
+        <p>You can change audio, vibration, and theme preferences anytime from Me &rarr; Settings.</p>
+      </div>
+    </article>
   </div>
 
   <nav class="bottom-nav" aria-label="User Navigation">
@@ -281,6 +391,31 @@
         localStorage.setItem("user_settings", JSON.stringify(data));
       }
     }
+
+    const policyModal = document.getElementById("policyModal");
+    const openPrivacy = document.getElementById("openPrivacy");
+    const closePrivacy = document.getElementById("closePrivacy");
+
+    openPrivacy.addEventListener("click", () => {
+      policyModal.classList.add("open");
+      policyModal.setAttribute("aria-hidden", "false");
+    });
+
+    openPrivacy.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openPrivacy.click();
+      }
+    });
+
+    closePrivacy.addEventListener("click", () => {
+      policyModal.classList.remove("open");
+      policyModal.setAttribute("aria-hidden", "true");
+    });
+
+    policyModal.addEventListener("click", (e) => {
+      if (e.target === policyModal) closePrivacy.click();
+    });
 
     document.querySelectorAll(".sound-tap, summary").forEach((el) => {
       el.addEventListener("click", playTapSound);
