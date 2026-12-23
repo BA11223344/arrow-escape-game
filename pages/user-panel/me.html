@@ -2,25 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Me</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      min-height: 100dvh;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
       background: #000000;
       color: #ffffff;
       font-family: sans-serif;
-      padding: 24px 16px 88px;
     }
+    body.light-mode {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
     .wrap {
+      height: 100dvh;
       max-width: 480px;
       margin: 0 auto;
+      padding: 24px 16px 88px;
+      display: flex;
+      flex-direction: column;
     }
     h1 {
       margin: 0 0 18px;
       font-size: 22px;
+      flex-shrink: 0;
     }
     .menu-list {
       display: flex;
@@ -39,12 +51,20 @@
       text-decoration: none;
       font-size: 16px;
     }
+    body.light-mode .menu-item {
+      background: #ffffff;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
     .menu-item:hover {
       border-color: #2563eb;
     }
     .arrow {
       color: #94a3b8;
       font-size: 18px;
+    }
+    body.light-mode .arrow {
+      color: #475569;
     }
 
     /* Bottom Icon-Only Navigation */
@@ -61,6 +81,10 @@
       align-items: center;
       z-index: 50;
     }
+    body.light-mode .bottom-nav {
+      background: #ffffff;
+      border-top-color: #cbd5e1;
+    }
     .bottom-nav a {
       width: 48px;
       height: 48px;
@@ -70,6 +94,9 @@
       justify-content: center;
       color: #94a3b8;
       text-decoration: none;
+    }
+    body.light-mode .bottom-nav a {
+      color: #475569;
     }
     .bottom-nav a.active {
       color: #ffffff;
@@ -86,15 +113,15 @@
   <div class="wrap">
     <h1>Me</h1>
     <div class="menu-list">
-      <a class="menu-item" href="me/settings.html">
+      <a class="menu-item sound-tap" href="me/settings.html">
         <span>Settings</span>
         <span class="arrow">&rsaquo;</span>
       </a>
-      <a class="menu-item" href="me/about.html">
+      <a class="menu-item sound-tap" href="me/about.html">
         <span>About</span>
         <span class="arrow">&rsaquo;</span>
       </a>
-      <a class="menu-item" href="me/remove-ads.html">
+      <a class="menu-item sound-tap" href="me/remove-ads.html">
         <span>Remove Ads</span>
         <span class="arrow">&rsaquo;</span>
       </a>
@@ -102,16 +129,70 @@
   </div>
 
   <nav class="bottom-nav" aria-label="User Navigation">
-    <a href="home.html" aria-label="Home" title="Home">
+    <a class="sound-tap" href="home.html" aria-label="Home" title="Home">
       <svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v10h-5v-6h-2v6H6V11H3l9-8z"/></svg>
     </a>
-    <a href="notifications.html" aria-label="Notifications" title="Notifications">
+    <a class="sound-tap" href="notifications.html" aria-label="Notifications" title="Notifications">
       <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
     </a>
-    <a href="me.html" class="active" aria-label="Me" title="Me">
+    <a class="sound-tap active" href="me.html" aria-label="Me" title="Me">
       <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12zm0 2.5c-4.42 0-8 2.24-8 5V21h16v-1.5c0-2.76-3.58-5-8-5z"/></svg>
     </a>
   </nav>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let userSettings = { touch_sound: true, dark_mode: true };
+
+    function applySettings(s) {
+      userSettings = { ...userSettings, ...s };
+      document.body.classList.toggle("light-mode", userSettings.dark_mode === false);
+    }
+
+    function playTapSound() {
+      if (!userSettings.touch_sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 520;
+        gain.gain.value = 0.05;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    async function loadUserSettings() {
+      const local = JSON.parse(localStorage.getItem("user_settings") || "null");
+      if (local) applySettings(local);
+
+      const email = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
+      if (!email) return;
+
+      const { data, error } = await db
+        .from("user_settings")
+        .select("*")
+        .eq("user_email", email)
+        .maybeSingle();
+
+      if (!error && data) {
+        applySettings(data);
+        localStorage.setItem("user_settings", JSON.stringify(data));
+      }
+    }
+
+    document.querySelectorAll(".sound-tap").forEach((el) => {
+      el.addEventListener("click", playTapSound);
+    });
+
+    loadUserSettings();
+  </script>
 </body>
 </html>
 
