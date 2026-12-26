@@ -1,1 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subscription</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 15px;
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+    }
+    .meta-row strong {
+      color: #38bdf8;
+    }
+    .save-btn {
+      width: 100%;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    @media (max-width: 640px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>Subscription</h1>
+      <div class="status" id="statusText">Loading plan...</div>
+    </div>
+
+    <section class="card">
+      <div class="grid-2">
+        <div>
+          <label for="priceInput">Plan Price (USD)</label>
+          <input id="priceInput" type="number" step="0.01" min="0" placeholder="1.00" />
+        </div>
+        <div>
+          <label for="durationInput">Duration (monthly / yearly / lifetime)</label>
+          <input id="durationInput" type="text" placeholder="lifetime" />
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <span>Active Paid Users (user_subscriptions)</span>
+        <strong id="paidCount">0</strong>
+      </div>
+
+      <button class="save-btn" id="saveBtn" type="button">Save Changes</button>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const statusEl = document.getElementById("statusText");
+    const priceInput = document.getElementById("priceInput");
+    const durationInput = document.getElementById("durationInput");
+    const paidCountEl = document.getElementById("paidCount");
+    const saveBtn = document.getElementById("saveBtn");
+
+    function normalizeDuration(val) {
+      const clean = (val || "").trim().toLowerCase();
+      if (["monthly", "yearly", "lifetime"].includes(clean)) return clean;
+      return clean || "lifetime";
+    }
+
+    async function loadSubscriptionPage() {
+      statusEl.textContent = "Syncing with Supabase...";
+
+      const [planRes, subsRes] = await Promise.all([
+        db.from("subscription_plans").select("*").eq("id", "pro_plan").maybeSingle(),
+        db.from("user_subscriptions").select("status,ads_removed")
+      ]);
+
+      if (planRes.error) {
+        statusEl.textContent = "Load error: " + planRes.error.message;
+        return;
+      }
+
+      if (planRes.data) {
+        priceInput.value = Number(planRes.data.price_usd ?? 1).toFixed(2);
+        durationInput.value = planRes.data.duration || "lifetime";
+      } else {
+        priceInput.value = "1.00";
+        durationInput.value = "lifetime";
+      }
+
+      const subs = subsRes.data || [];
+      const activePaid = subs.filter((s) => s.ads_removed === true || s.status === "active").length;
+      paidCountEl.textContent = activePaid.toLocaleString();
+
+      statusEl.textContent = "Ready to edit.";
+    }
+
+    async function savePlan() {
+      saveBtn.disabled = true;
+      statusEl.textContent = "Saving plan...";
+
+      const payload = {
+        id: "pro_plan",
+        price_usd: Math.max(0, Number(priceInput.value || 0)),
+        duration: normalizeDuration(durationInput.value),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from("subscription_plans")
+        .upsert(payload, { onConflict: "id" });
+
+      if (error) {
+        statusEl.textContent = "Save failed: " + error.message;
+      } else {
+        priceInput.value = payload.price_usd.toFixed(2);
+        durationInput.value = payload.duration;
+        statusEl.textContent = "Saved to Supabase.";
+      }
+
+      saveBtn.disabled = false;
+    }
+
+    saveBtn.addEventListener("click", savePlan);
+    loadSubscriptionPage();
+  </script>
+</body>
+</html>
 
