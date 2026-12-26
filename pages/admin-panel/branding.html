@@ -1,1 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Branding</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .save-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: #e2e8f0;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    input[type="text"] {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .dp-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .dp-avatar {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #0f172a;
+      border: 2px solid #475569;
+      flex-shrink: 0;
+    }
+    .media-preview {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .bar-preview {
+      height: 64px;
+      object-fit: contain;
+      padding: 8px;
+    }
+
+    .color-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid #64748b;
+      flex-shrink: 0;
+    }
+    .file-btn {
+      display: inline-block;
+      background: #334155;
+      color: #f8fafc;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    input[type="file"] {
+      display: none;
+    }
+
+    .bottom-save {
+      display: flex;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+    }
+
+    @media (max-width: 820px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .bottom-save .save-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div>
+        <h1>Branding</h1>
+        <div class="status" id="statusText">Loading saved branding...</div>
+      </div>
+      <button class="save-btn" id="saveTopBtn" type="button">Save Changes</button>
+    </div>
+
+    <div class="grid-2">
+      <!-- 1. Game Name -->
+      <section class="card">
+        <div class="card-title">1. Game Name</div>
+        <label for="gameNameInput">Editable Game Title</label>
+        <input id="gameNameInput" type="text" placeholder="Arrow Escape" />
+      </section>
+
+      <!-- 2. Logo (WhatsApp DP style) -->
+      <section class="card">
+        <div class="card-title">2. Logo (DP Upload)</div>
+        <div class="dp-row">
+          <img id="logoPreview" class="dp-avatar" alt="Logo preview" />
+          <div>
+            <label class="file-btn" for="logoFile">Change Logo</label>
+            <input id="logoFile" type="file" accept="image/*" />
+            <div class="status">Square/round preview like WhatsApp DP</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3. Colors -->
+    <section class="card">
+      <div class="card-title">3. Brand Colors (Hex Codes)</div>
+      <div class="grid-3">
+        <div class="color-box">
+          <label for="primaryColorInput">Primary Color</label>
+          <div class="color-row">
+            <span class="swatch" id="primarySwatch"></span>
+            <input id="primaryColorInput" type="text" value="#2563eb" maxlength="9" />
+          </div>
+        </div>
+        <div class="color-box">
+          <label for="secondaryColorInput">Secondary Color</label>
+          <div class="color-row">
+            <span class="swatch" id="secondarySwatch"></span>
+            <input id="secondaryColorInput" type="text" value="#0f172a" maxlength="9" />
+          </div>
+        </div>
+        <div class="color-box">
+          <label for="mainColorInput">Main Color</label>
+          <div class="color-row">
+            <span class="swatch" id="mainSwatch"></span>
+            <input id="mainColorInput" type="text" value="#38bdf8" maxlength="9" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Memes -->
+    <section class="card">
+      <div class="card-title">4. Game Memes</div>
+      <div class="grid-3">
+        <div>
+          <label>Welcome Meme</label>
+          <img id="welcomeMemePreview" class="media-preview" alt="Welcome meme" />
+          <label class="file-btn" for="welcomeMemeFile">Upload Welcome Meme</label>
+          <input id="welcomeMemeFile" type="file" accept="image/*" />
+        </div>
+        <div>
+          <label>Level Successful Meme</label>
+          <img id="successMemePreview" class="media-preview" alt="Level success meme" />
+          <label class="file-btn" for="successMemeFile">Upload Success Meme</label>
+          <input id="successMemeFile" type="file" accept="image/*" />
+        </div>
+        <div>
+          <label>Level Failed Meme</label>
+          <img id="failedMemePreview" class="media-preview" alt="Level failed meme" />
+          <label class="file-btn" for="failedMemeFile">Upload Failed Meme</label>
+          <input id="failedMemeFile" type="file" accept="image/*" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Bar Logo -->
+    <section class="card">
+      <div class="card-title">5. Bar Logo</div>
+      <img id="barLogoPreview" class="media-preview bar-preview" alt="Bar logo preview" />
+      <label class="file-btn" for="barLogoFile">Upload Bar Logo</label>
+      <input id="barLogoFile" type="file" accept="image/*" />
+    </section>
+
+    <div class="bottom-save">
+      <button class="save-btn" id="saveBottomBtn" type="button">Save Changes</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const BUCKET = "branding-assets";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const statusEl = document.getElementById("statusText");
+    const saveTopBtn = document.getElementById("saveTopBtn");
+    const saveBottomBtn = document.getElementById("saveBottomBtn");
+
+    let configRowId = null;
+    const pendingFiles = {};
+    const urls = {
+      logo_url: "",
+      welcome_meme_url: "",
+      level_success_meme_url: "",
+      level_failed_meme_url: "",
+      bar_logo_url: ""
+    };
+
+    function syncSwatches() {
+      const pairs = [
+        ["primaryColorInput", "primarySwatch"],
+        ["secondaryColorInput", "secondarySwatch"],
+        ["mainColorInput", "mainSwatch"]
+      ];
+      pairs.forEach(([inputId, swatchId]) => {
+        const val = document.getElementById(inputId).value.trim();
+        const swatch = document.getElementById(swatchId);
+        swatch.style.background = /^#[0-9a-fA-F]{3,8}$/.test(val) ? val : "#0f172a";
+      });
+    }
+
+    function bindUpload(inputId, previewId, urlKey) {
+      const input = document.getElementById(inputId);
+      const preview = document.getElementById(previewId);
+      input.addEventListener("change", () => {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        pendingFiles[urlKey] = file;
+        preview.src = URL.createObjectURL(file);
+        statusEl.textContent = "Unsaved file selected. Click Save Changes.";
+      });
+    }
+
+    function normalizeHex(val, fallback) {
+      const v = (val || "").trim();
+      return /^#[0-9a-fA-F]{3,8}$/.test(v) ? v : fallback;
+    }
+
+    async function loadBranding() {
+      statusEl.textContent = "Loading from game_config...";
+      const { data, error } = await db
+        .from("game_config")
+        .select("*")
+        .order("id", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        statusEl.textContent = "Load error: " + error.message;
+        return;
+      }
+
+      if (data) {
+        configRowId = data.id;
+        document.getElementById("gameNameInput").value = data.game_name || "";
+        document.getElementById("primaryColorInput").value = data.primary_color || "#2563eb";
+        document.getElementById("secondaryColorInput").value = data.secondary_color || "#0f172a";
+        document.getElementById("mainColorInput").value = data.main_color || "#38bdf8";
+
+        urls.logo_url = data.logo_url || "";
+        urls.welcome_meme_url = data.welcome_meme_url || "";
+        urls.level_success_meme_url = data.level_success_meme_url || "";
+        urls.level_failed_meme_url = data.level_failed_meme_url || "";
+        urls.bar_logo_url = data.bar_logo_url || "";
+
+        if (urls.logo_url) document.getElementById("logoPreview").src = urls.logo_url;
+        if (urls.welcome_meme_url) document.getElementById("welcomeMemePreview").src = urls.welcome_meme_url;
+        if (urls.level_success_meme_url) document.getElementById("successMemePreview").src = urls.level_success_meme_url;
+        if (urls.level_failed_meme_url) document.getElementById("failedMemePreview").src = urls.level_failed_meme_url;
+        if (urls.bar_logo_url) document.getElementById("barLogoPreview").src = urls.bar_logo_url;
+      }
+
+      syncSwatches();
+      statusEl.textContent = "Ready.";
+    }
+
+    async function uploadPendingFiles() {
+      const keys = Object.keys(pendingFiles);
+      for (const key of keys) {
+        const file = pendingFiles[key];
+        const ext = (file.name.split(".").pop() || "png").toLowerCase();
+        const path = `${key.replace("_url", "")}_${Date.now()}.${ext}`;
+
+        const { error: upErr } = await db.storage
+          .from(BUCKET)
+          .upload(path, file, { upsert: true });
+
+        if (upErr) throw new Error(`${key} upload failed: ${upErr.message}`);
+
+        const { data: pub } = db.storage.from(BUCKET).getPublicUrl(path);
+        urls[key] = pub.publicUrl;
+        delete pendingFiles[key];
+      }
+    }
+
+    async function saveBranding() {
+      saveTopBtn.disabled = true;
+      saveBottomBtn.disabled = true;
+      statusEl.textContent = "Uploading & saving...";
+
+      try {
+        await uploadPendingFiles();
+
+        const payload = {
+          game_name: document.getElementById("gameNameInput").value.trim() || "Arrow Escape",
+          logo_url: urls.logo_url,
+          primary_color: normalizeHex(document.getElementById("primaryColorInput").value, "#2563eb"),
+          secondary_color: normalizeHex(document.getElementById("secondaryColorInput").value, "#0f172a"),
+          main_color: normalizeHex(document.getElementById("mainColorInput").value, "#38bdf8"),
+          welcome_meme_url: urls.welcome_meme_url,
+          level_success_meme_url: urls.level_success_meme_url,
+          level_failed_meme_url: urls.level_failed_meme_url,
+          bar_logo_url: urls.bar_logo_url,
+          updated_at: new Date().toISOString()
+        };
+
+        let res;
+        if (configRowId !== null) {
+          res = await db.from("game_config").update(payload).eq("id", configRowId);
+        } else {
+          res = await db.from("game_config").insert(payload);
+        }
+
+        if (res.error) throw new Error(res.error.message);
+
+        syncSwatches();
+        statusEl.textContent = "Saved to Supabase.";
+      } catch (err) {
+        statusEl.textContent = "Save failed: " + err.message;
+      } finally {
+        saveTopBtn.disabled = false;
+        saveBottomBtn.disabled = false;
+      }
+    }
+
+    ["primaryColorInput", "secondaryColorInput", "mainColorInput"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", syncSwatches);
+    });
+
+    bindUpload("logoFile", "logoPreview", "logo_url");
+    bindUpload("welcomeMemeFile", "welcomeMemePreview", "welcome_meme_url");
+    bindUpload("successMemeFile", "successMemePreview", "level_success_meme_url");
+    bindUpload("failedMemeFile", "failedMemePreview", "level_failed_meme_url");
+    bindUpload("barLogoFile", "barLogoPreview", "bar_logo_url");
+
+    saveTopBtn.addEventListener("click", saveBranding);
+    saveBottomBtn.addEventListener("click", saveBranding);
+
+    loadBranding();
+  </script>
+</body>
+</html>
 
