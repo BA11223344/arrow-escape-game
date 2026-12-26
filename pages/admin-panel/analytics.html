@@ -1,1 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Top 5 Live Metric Boxes */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 13px 14px;
+      text-align: left;
+      color: inherit;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .kpi-box:hover {
+      border-color: #64748b;
+    }
+    .kpi-box.active {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 1px #38bdf8 inset;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 6px;
+    }
+
+    /* Single Active Graph Panel */
+    .graph-panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .graph-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .graph-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .graph-sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    canvas {
+      width: 100%;
+      height: 260px;
+      display: block;
+      background: #0f172a;
+      border-radius: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      canvas {
+        height: 220px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div>
+        <h1>Analytics</h1>
+        <div class="status" id="statusText">Loading live data...</div>
+      </div>
+      <button class="btn" id="refreshBtn" type="button">Refresh</button>
+    </div>
+
+    <section class="kpi-grid" aria-label="Live Metrics">
+      <button class="kpi-box active" type="button" data-metric="all_users">
+        <div class="kpi-label">All Users</div>
+        <div class="kpi-value" id="val_all_users">0</div>
+      </button>
+
+      <button class="kpi-box" type="button" data-metric="signed_up_users">
+        <div class="kpi-label">Signed Up Users</div>
+        <div class="kpi-value" id="val_signed_up_users">0</div>
+      </button>
+
+      <button class="kpi-box" type="button" data-metric="paid_users">
+        <div class="kpi-label">Paid Users</div>
+        <div class="kpi-value" id="val_paid_users">0</div>
+      </button>
+
+      <button class="kpi-box" type="button" data-metric="total_watched_ads">
+        <div class="kpi-label">Total Watched Ads</div>
+        <div class="kpi-value" id="val_total_watched_ads">0</div>
+      </button>
+
+      <button class="kpi-box" type="button" data-metric="total_revenue">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" id="val_total_revenue">$0.00</div>
+      </button>
+    </section>
+
+    <section class="graph-panel" aria-label="Selected Metric Graph">
+      <div class="graph-head">
+        <div class="graph-title" id="graphTitle">All Users</div>
+        <div class="graph-sub" id="graphSub">Click any box above to switch graph</div>
+      </div>
+      <canvas id="metricCanvas" width="1100" height="260"></canvas>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const METRIC_META = {
+      all_users: { label: "All Users", color: "#38bdf8", isMoney: false },
+      signed_up_users: { label: "Signed Up Users", color: "#818cf8", isMoney: false },
+      paid_users: { label: "Paid Users", color: "#4ade80", isMoney: false },
+      total_watched_ads: { label: "Total Watched Ads", color: "#f59e0b", isMoney: false },
+      total_revenue: { label: "Total Revenue", color: "#22c55e", isMoney: true }
+    };
+
+    let activeMetric = "all_users";
+    let liveTotals = {
+      all_users: 0,
+      signed_up_users: 0,
+      paid_users: 0,
+      total_watched_ads: 0,
+      total_revenue: 0
+    };
+    let seriesByMetric = {
+      all_users: [],
+      signed_up_users: [],
+      paid_users: [],
+      total_watched_ads: [],
+      total_revenue: []
+    };
+
+    const statusEl = document.getElementById("statusText");
+    const graphTitleEl = document.getElementById("graphTitle");
+    const graphSubEl = document.getElementById("graphSub");
+
+    function formatValue(metric, val) {
+      if (METRIC_META[metric].isMoney) {
+        return "$" + Number(val || 0).toFixed(2);
+      }
+      return Number(val || 0).toLocaleString();
+    }
+
+    function drawSingleGraph() {
+      const meta = METRIC_META[activeMetric];
+      const points = seriesByMetric[activeMetric] || [];
+      const canvas = document.getElementById("metricCanvas");
+      const ctx = canvas.getContext("2d");
+
+      graphTitleEl.textContent = meta.label;
+      graphSubEl.textContent = "Live total: " + formatValue(activeMetric, liveTotals[activeMetric]);
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 56;
+      const padR = 20;
+      const padT = 22;
+      const padB = 34;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+      }
+
+      if (!points.length) {
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("No live data yet", w / 2, h / 2);
+        return;
+      }
+
+      const values = points.map((p) => Number(p.value || 0));
+      const maxVal = Math.max(1, ...values);
+      const count = points.length;
+      const gap = 14;
+      const barW = Math.max(16, (plotW - gap * (count - 1)) / count);
+
+      points.forEach((pt, idx) => {
+        const val = Number(pt.value || 0);
+        const barH = (val / maxVal) * plotH;
+        const x = padL + idx * (barW + gap);
+        const y = padT + plotH - barH;
+
+        ctx.fillStyle = meta.color;
+        ctx.fillRect(x, y, barW, barH);
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(pt.label || ""), x + barW / 2, h - 12);
+      });
+    }
+
+    function buildDailySeries(dailyRows, field, fallbackTotal) {
+      if (dailyRows && dailyRows.length) {
+        return dailyRows.map((row) => ({
+          label: String(row.metric_date || "").slice(5),
+          value: Number(row[field] || 0)
+        }));
+      }
+      const today = new Date().toISOString().slice(5, 10);
+      return [{ label: today, value: Number(fallbackTotal || 0) }];
+    }
+
+    async function loadLiveAnalytics() {
+      statusEl.textContent = "Fetching from Supabase...";
+
+      const [usersRes, subsRes, adsRes, dailyRes, settingsRes] = await Promise.all([
+        db.from("game_users").select("*"),
+        db.from("user_subscriptions").select("*"),
+        db.from("ad_events").select("id,watched_at"),
+        db.from("analytics_daily").select("*").order("metric_date", { ascending: true }).limit(14),
+        db.from("user_settings").select("user_email")
+      ]);
+
+      const users = usersRes.data || [];
+      const subs = subsRes.data || [];
+      const ads = adsRes.data || [];
+      const daily = dailyRes.data || [];
+      const settingsUsers = settingsRes.data || [];
+
+      const signedUpUsers = users.length;
+      const distinctEmails = new Set([
+        ...users.map((u) => (u.email || "").trim().toLowerCase()).filter(Boolean),
+        ...settingsUsers.map((s) => (s.user_email || "").trim().toLowerCase()).filter(Boolean)
+      ]);
+      const allUsers = Math.max(distinctEmails.size, signedUpUsers);
+
+      const paidRows = subs.filter((s) => s.ads_removed === true || s.status === "active");
+      const paidUsers = paidRows.length;
+      const totalRevenue = paidRows.reduce((sum, s) => sum + Number(s.price_usd || 0), 0);
+      const totalWatchedAds = ads.length;
+
+      liveTotals = {
+        all_users: allUsers,
+        signed_up_users: signedUpUsers,
+        paid_users: paidUsers,
+        total_watched_ads: totalWatchedAds,
+        total_revenue: totalRevenue
+      };
+
+      Object.keys(liveTotals).forEach((key) => {
+        const el = document.getElementById("val_" + key);
+        if (el) el.textContent = formatValue(key, liveTotals[key]);
+      });
+
+      seriesByMetric = {
+        all_users: buildDailySeries(daily, "all_users", allUsers),
+        signed_up_users: buildDailySeries(daily, "signed_up_users", signedUpUsers),
+        paid_users: buildDailySeries(daily, "paid_users", paidUsers),
+        total_watched_ads: buildDailySeries(daily, "total_watched_ads", totalWatchedAds),
+        total_revenue: buildDailySeries(daily, "total_revenue", totalRevenue)
+      };
+
+      drawSingleGraph();
+      statusEl.textContent = "Live data synced.";
+    }
+
+    document.querySelectorAll(".kpi-box").forEach((box) => {
+      box.addEventListener("click", () => {
+        document.querySelectorAll(".kpi-box").forEach((b) => b.classList.remove("active"));
+        box.classList.add("active");
+        activeMetric = box.dataset.metric;
+        drawSingleGraph();
+      });
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", loadLiveAnalytics);
+    loadLiveAnalytics();
+  </script>
+</body>
+</html>
 
