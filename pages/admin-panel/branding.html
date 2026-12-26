@@ -43,8 +43,8 @@
       color: #ffffff;
       border: none;
       border-radius: 10px;
-      padding: 10px 18px;
-      font-size: 13.5px;
+      padding: 11px 20px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
     }
@@ -177,7 +177,6 @@
         <h1>Branding</h1>
         <div class="status" id="statusText">Loading saved branding...</div>
       </div>
-      <button class="save-btn" id="saveTopBtn" type="button">Save Changes</button>
     </div>
 
     <div class="grid-2">
@@ -275,7 +274,6 @@
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const statusEl = document.getElementById("statusText");
-    const saveTopBtn = document.getElementById("saveTopBtn");
     const saveBottomBtn = document.getElementById("saveBottomBtn");
 
     let configRowId = null;
@@ -353,7 +351,7 @@
       }
 
       syncSwatches();
-      statusEl.textContent = "Ready.";
+      statusEl.textContent = "Ready to edit.";
     }
 
     async function uploadPendingFiles() {
@@ -376,7 +374,6 @@
     }
 
     async function saveBranding() {
-      saveTopBtn.disabled = true;
       saveBottomBtn.disabled = true;
       statusEl.textContent = "Uploading & saving...";
 
@@ -410,7 +407,6 @@
       } catch (err) {
         statusEl.textContent = "Save failed: " + err.message;
       } finally {
-        saveTopBtn.disabled = false;
         saveBottomBtn.disabled = false;
       }
     }
@@ -425,7 +421,6 @@
     bindUpload("failedMemeFile", "failedMemePreview", "level_failed_meme_url");
     bindUpload("barLogoFile", "barLogoPreview", "bar_logo_url");
 
-    saveTopBtn.addEventListener("click", saveBranding);
     saveBottomBtn.addEventListener("click", saveBranding);
 
     loadBranding();
