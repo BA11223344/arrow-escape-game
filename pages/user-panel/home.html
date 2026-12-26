@@ -50,7 +50,7 @@
       margin: 0;
     }
 
-    /* Inline Admin Viewer (No full reload) */
+    /* Inline Admin Viewer (No full reload, no top bar / close button) */
     .admin-viewer {
       display: none;
       position: fixed;
@@ -65,43 +65,10 @@
     .admin-viewer.open {
       display: flex;
     }
-    .admin-viewer-bar {
-      height: 52px;
-      padding: 0 16px 0 64px;
-      background: #1e293b;
-      border-bottom: 1px solid #334155;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    body.light-mode .admin-viewer-bar {
-      background: #ffffff;
-      border-bottom-color: #cbd5e1;
-    }
-    .admin-viewer-title {
-      font-size: 14px;
-      font-weight: bold;
-      color: #f8fafc;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    body.light-mode .admin-viewer-title {
-      color: #0f172a;
-    }
-    .admin-viewer-close {
-      background: #334155;
-      color: #f8fafc;
-      border: none;
-      border-radius: 6px;
-      padding: 6px 12px;
-      font-size: 13px;
-      cursor: pointer;
-    }
     .admin-viewer iframe {
       flex: 1;
       width: 100%;
+      height: 100%;
       border: none;
       background: #0f172a;
     }
@@ -156,10 +123,6 @@
   </main>
 
   <section class="admin-viewer" id="adminViewer" aria-label="Admin Page Viewer">
-    <div class="admin-viewer-bar">
-      <span class="admin-viewer-title" id="adminViewerTitle">Admin Panel</span>
-      <button type="button" class="admin-viewer-close sound-tap" onclick="closeAdminViewer()">Close</button>
-    </div>
     <iframe id="adminViewerFrame" title="Admin Page"></iframe>
   </section>
 
@@ -223,22 +186,32 @@
       }
     }
 
-    window.openAdminPageInViewer = function (url, title) {
+    function syncViewerOffset() {
+      const viewer = document.getElementById("adminViewer");
+      const drawer = document.getElementById("adminSidebar");
+      if (!viewer) return;
+      const isDesktopDocked = window.innerWidth >= 1024 && drawer?.dataset.panelMode === "admin";
+      viewer.style.left = isDesktopDocked ? "250px" : "0px";
+    }
+
+    window.openAdminPageInViewer = function (url) {
       playTapSound();
       const viewer = document.getElementById("adminViewer");
       const frame = document.getElementById("adminViewerFrame");
-      const heading = document.getElementById("adminViewerTitle");
       if (!viewer || !frame) return;
-      heading.textContent = title || "Admin Panel";
       frame.src = url;
       viewer.classList.add("open");
+      syncViewerOffset();
     };
 
     window.closeAdminViewer = function () {
       playTapSound();
       const viewer = document.getElementById("adminViewer");
       const frame = document.getElementById("adminViewerFrame");
-      if (viewer) viewer.classList.remove("open");
+      if (viewer) {
+        viewer.classList.remove("open");
+        viewer.style.left = "0px";
+      }
       if (frame) frame.src = "about:blank";
       document.querySelectorAll("#adminPagesMenu .sub-link").forEach((el) => el.classList.remove("active"));
     };
@@ -267,12 +240,14 @@
       if (typeof initSidebar === "function") {
         await initSidebar(db, { pathPrefix: "../../" });
       }
+      syncViewerOffset();
     }
 
     document.querySelectorAll(".sound-tap").forEach((el) => {
       el.addEventListener("click", playTapSound);
     });
 
+    window.addEventListener("resize", syncViewerOffset);
     loadUserSettings();
     mountSidebar();
   </script>
