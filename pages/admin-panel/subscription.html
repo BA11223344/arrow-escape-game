@@ -61,19 +61,6 @@
       padding: 11px 12px;
       font-size: 15px;
     }
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 13.5px;
-    }
-    .meta-row strong {
-      color: #38bdf8;
-    }
     .save-btn {
       width: 100%;
       background: #2563eb;
@@ -115,11 +102,6 @@
         </div>
       </div>
 
-      <div class="meta-row">
-        <span>Active Paid Users (user_subscriptions)</span>
-        <strong id="paidCount">0</strong>
-      </div>
-
       <button class="save-btn" id="saveBtn" type="button">Save Changes</button>
     </section>
   </div>
@@ -132,7 +114,6 @@
     const statusEl = document.getElementById("statusText");
     const priceInput = document.getElementById("priceInput");
     const durationInput = document.getElementById("durationInput");
-    const paidCountEl = document.getElementById("paidCount");
     const saveBtn = document.getElementById("saveBtn");
 
     function normalizeDuration(val) {
@@ -144,27 +125,24 @@
     async function loadSubscriptionPage() {
       statusEl.textContent = "Syncing with Supabase...";
 
-      const [planRes, subsRes] = await Promise.all([
-        db.from("subscription_plans").select("*").eq("id", "pro_plan").maybeSingle(),
-        db.from("user_subscriptions").select("status,ads_removed")
-      ]);
+      const { data, error } = await db
+        .from("subscription_plans")
+        .select("*")
+        .eq("id", "pro_plan")
+        .maybeSingle();
 
-      if (planRes.error) {
-        statusEl.textContent = "Load error: " + planRes.error.message;
+      if (error) {
+        statusEl.textContent = "Load error: " + error.message;
         return;
       }
 
-      if (planRes.data) {
-        priceInput.value = Number(planRes.data.price_usd ?? 1).toFixed(2);
-        durationInput.value = planRes.data.duration || "lifetime";
+      if (data) {
+        priceInput.value = Number(data.price_usd ?? 1).toFixed(2);
+        durationInput.value = data.duration || "lifetime";
       } else {
         priceInput.value = "1.00";
         durationInput.value = "lifetime";
       }
-
-      const subs = subsRes.data || [];
-      const activePaid = subs.filter((s) => s.ads_removed === true || s.status === "active").length;
-      paidCountEl.textContent = activePaid.toLocaleString();
 
       statusEl.textContent = "Ready to edit.";
     }
