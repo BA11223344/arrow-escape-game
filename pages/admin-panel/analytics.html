@@ -63,7 +63,7 @@
       text-align: left;
       color: inherit;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      transition: border-color 0.15s ease;
     }
     .kpi-box:hover {
       border-color: #64748b;
@@ -92,22 +92,63 @@
     }
     .graph-head {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
       margin-bottom: 10px;
+      position: relative;
     }
     .graph-title {
       font-size: 15px;
       font-weight: 700;
     }
-    .graph-sub {
-      font-size: 12px;
-      color: #94a3b8;
+
+    /* Time Picker Toggle */
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
+    .range-trigger {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .range-options {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .range-options.open {
+      display: flex;
+    }
+    .range-opt {
+      background: #0f172a;
+      color: #94a3b8;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .range-opt.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
     canvas {
       width: 100%;
-      height: 260px;
+      height: 270px;
       display: block;
       background: #0f172a;
       border-radius: 10px;
@@ -118,7 +159,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       canvas {
-        height: 220px;
+        height: 230px;
       }
     }
   </style>
@@ -163,9 +204,19 @@
     <section class="graph-panel" aria-label="Selected Metric Graph">
       <div class="graph-head">
         <div class="graph-title" id="graphTitle">All Users</div>
-        <div class="graph-sub" id="graphSub">Click any box above to switch graph</div>
+
+        <div class="range-wrap">
+          <button class="range-trigger" id="rangeTrigger" type="button">Last 7 days ▾</button>
+          <div class="range-options" id="rangeOptions">
+            <button class="range-opt" type="button" data-range="24h" data-label="Last 24 hours">Last 24 hours</button>
+            <button class="range-opt active" type="button" data-range="7d" data-label="Last 7 days">Last 7 days</button>
+            <button class="range-opt" type="button" data-range="30d" data-label="Last 30 days">Last 30 days</button>
+            <button class="range-opt" type="button" data-range="90d" data-label="Last 90 days">Last 90 days</button>
+          </div>
+        </div>
       </div>
-      <canvas id="metricCanvas" width="1100" height="260"></canvas>
+
+      <canvas id="metricCanvas" width="1100" height="270"></canvas>
     </section>
   </div>
 
@@ -182,125 +233,86 @@
       total_revenue: { label: "Total Revenue", color: "#22c55e", isMoney: true }
     };
 
+    const RANGE_DAYS = { "24h": 1, "7d": 7, "30d": 30, "90d": 90 };
+
     let activeMetric = "all_users";
-    let liveTotals = {
-      all_users: 0,
-      signed_up_users: 0,
-      paid_users: 0,
-      total_watched_ads: 0,
-      total_revenue: 0
-    };
-    let seriesByMetric = {
-      all_users: [],
-      signed_up_users: [],
-      paid_users: [],
-      total_watched_ads: [],
-      total_revenue: []
-    };
+    let activeRange = "7d";
+    let activeRangeLabel = "Last 7 days";
+    let menuExpanded = false;
+
+    let rawData = { users: [], subs: [], ads: [], daily: [], settings: [] };
+    let seriesByMetric = {};
 
     const statusEl = document.getElementById("statusText");
     const graphTitleEl = document.getElementById("graphTitle");
-    const graphSubEl = document.getElementById("graphSub");
+    const rangeTrigger = document.getElementById("rangeTrigger");
+    const rangeOptions = document.getElementById("rangeOptions");
 
     function formatValue(metric, val) {
-      if (METRIC_META[metric].isMoney) {
-        return "$" + Number(val || 0).toFixed(2);
-      }
+      if (METRIC_META[metric].isMoney) return "$" + Number(val || 0).toFixed(2);
       return Number(val || 0).toLocaleString();
     }
 
-    function drawSingleGraph() {
-      const meta = METRIC_META[activeMetric];
-      const points = seriesByMetric[activeMetric] || [];
-      const canvas = document.getElementById("metricCanvas");
-      const ctx = canvas.getContext("2d");
+    function getCutoffDate() {
+      const days = RANGE_DAYS[activeRange] || 7;
+      return new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    }
 
-      graphTitleEl.textContent = meta.label;
-      graphSubEl.textContent = "Live total: " + formatValue(activeMetric, liveTotals[activeMetric]);
+    function inRange(dateStr) {
+      if (!dateStr) return false;
+      const t = new Date(dateStr).getTime();
+      return !Number.isNaN(t) && t >= getCutoffDate().getTime();
+    }
 
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+    function buildBuckets(field, rowsWithDate, fallbackTotal) {
+      const days = RANGE_DAYS[activeRange] || 7;
+      const bucketCount = activeRange === "24h" ? 6 : Math.min(days, 12);
+      const now = Date.now();
+      const spanMs = days * 24 * 60 * 60 * 1000;
+      const stepMs = spanMs / bucketCount;
 
-      const padL = 56;
-      const padR = 20;
-      const padT = 22;
-      const padB = 34;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
-
-      ctx.strokeStyle = "#334155";
-      ctx.lineWidth = 1;
-      for (let i = 0; i <= 4; i++) {
-        const y = padT + (plotH / 4) * i;
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(w - padR, y);
-        ctx.stroke();
-      }
-
-      if (!points.length) {
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "14px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("No live data yet", w / 2, h / 2);
-        return;
-      }
-
-      const values = points.map((p) => Number(p.value || 0));
-      const maxVal = Math.max(1, ...values);
-      const count = points.length;
-      const gap = 14;
-      const barW = Math.max(16, (plotW - gap * (count - 1)) / count);
-
-      points.forEach((pt, idx) => {
-        const val = Number(pt.value || 0);
-        const barH = (val / maxVal) * plotH;
-        const x = padL + idx * (barW + gap);
-        const y = padT + plotH - barH;
-
-        ctx.fillStyle = meta.color;
-        ctx.fillRect(x, y, barW, barH);
-
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "12px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(String(pt.label || ""), x + barW / 2, h - 12);
+      const buckets = Array.from({ length: bucketCount }, (_, i) => {
+        const start = now - spanMs + i * stepMs;
+        const end = start + stepMs;
+        const d = new Date(end);
+        const label = activeRange === "24h"
+          ? d.toTimeString().slice(0, 5)
+          : d.toISOString().slice(5, 10);
+        return { start, end, label, value: 0 };
       });
-    }
 
-    function buildDailySeries(dailyRows, field, fallbackTotal) {
-      if (dailyRows && dailyRows.length) {
-        return dailyRows.map((row) => ({
-          label: String(row.metric_date || "").slice(5),
-          value: Number(row[field] || 0)
-        }));
+      if (activeRange !== "24h" && rawData.daily.length) {
+        const cutoffYmd = getCutoffDate().toISOString().slice(0, 10);
+        const filteredDaily = rawData.daily.filter((r) => String(r.metric_date || "") >= cutoffYmd);
+        if (filteredDaily.length) {
+          return filteredDaily.map((r) => ({
+            label: String(r.metric_date || "").slice(5),
+            value: Number(r[field] || 0)
+          }));
+        }
       }
-      const today = new Date().toISOString().slice(5, 10);
-      return [{ label: today, value: Number(fallbackTotal || 0) }];
+
+      rowsWithDate.forEach((item) => {
+        const t = new Date(item.date).getTime();
+        if (Number.isNaN(t)) return;
+        const idx = buckets.findIndex((b) => t >= b.start && t <= b.end);
+        if (idx !== -1) buckets[idx].value += Number(item.amount || 1);
+      });
+
+      const hasAny = buckets.some((b) => b.value > 0);
+      if (!hasAny && Number(fallbackTotal || 0) > 0) {
+        buckets[buckets.length - 1].value = Number(fallbackTotal);
+      }
+      return buckets.map(({ label, value }) => ({ label, value }));
     }
 
-    async function loadLiveAnalytics() {
-      statusEl.textContent = "Fetching from Supabase...";
-
-      const [usersRes, subsRes, adsRes, dailyRes, settingsRes] = await Promise.all([
-        db.from("game_users").select("*"),
-        db.from("user_subscriptions").select("*"),
-        db.from("ad_events").select("id,watched_at"),
-        db.from("analytics_daily").select("*").order("metric_date", { ascending: true }).limit(14),
-        db.from("user_settings").select("user_email")
-      ]);
-
-      const users = usersRes.data || [];
-      const subs = subsRes.data || [];
-      const ads = adsRes.data || [];
-      const daily = dailyRes.data || [];
-      const settingsUsers = settingsRes.data || [];
+    function recomputeMetrics() {
+      const { users, subs, ads, settings } = rawData;
 
       const signedUpUsers = users.length;
       const distinctEmails = new Set([
         ...users.map((u) => (u.email || "").trim().toLowerCase()).filter(Boolean),
-        ...settingsUsers.map((s) => (s.user_email || "").trim().toLowerCase()).filter(Boolean)
+        ...settings.map((s) => (s.user_email || "").trim().toLowerCase()).filter(Boolean)
       ]);
       const allUsers = Math.max(distinctEmails.size, signedUpUsers);
 
@@ -309,28 +321,136 @@
       const totalRevenue = paidRows.reduce((sum, s) => sum + Number(s.price_usd || 0), 0);
       const totalWatchedAds = ads.length;
 
-      liveTotals = {
-        all_users: allUsers,
-        signed_up_users: signedUpUsers,
-        paid_users: paidUsers,
-        total_watched_ads: totalWatchedAds,
-        total_revenue: totalRevenue
-      };
+      document.getElementById("val_all_users").textContent = formatValue("all_users", allUsers);
+      document.getElementById("val_signed_up_users").textContent = formatValue("signed_up_users", signedUpUsers);
+      document.getElementById("val_paid_users").textContent = formatValue("paid_users", paidUsers);
+      document.getElementById("val_total_watched_ads").textContent = formatValue("total_watched_ads", totalWatchedAds);
+      document.getElementById("val_total_revenue").textContent = formatValue("total_revenue", totalRevenue);
 
-      Object.keys(liveTotals).forEach((key) => {
-        const el = document.getElementById("val_" + key);
-        if (el) el.textContent = formatValue(key, liveTotals[key]);
-      });
+      const userItems = users.map((u) => ({ date: u.created_at || u.updated_at, amount: 1 }));
+      const paidItems = paidRows.map((s) => ({ date: s.updated_at || s.created_at, amount: 1 }));
+      const adItems = ads.map((a) => ({ date: a.watched_at, amount: 1 }));
+      const revItems = paidRows.map((s) => ({ date: s.updated_at || s.created_at, amount: Number(s.price_usd || 0) }));
 
       seriesByMetric = {
-        all_users: buildDailySeries(daily, "all_users", allUsers),
-        signed_up_users: buildDailySeries(daily, "signed_up_users", signedUpUsers),
-        paid_users: buildDailySeries(daily, "paid_users", paidUsers),
-        total_watched_ads: buildDailySeries(daily, "total_watched_ads", totalWatchedAds),
-        total_revenue: buildDailySeries(daily, "total_revenue", totalRevenue)
+        all_users: buildBuckets("all_users", userItems, allUsers),
+        signed_up_users: buildBuckets("signed_up_users", userItems, signedUpUsers),
+        paid_users: buildBuckets("paid_users", paidItems, paidUsers),
+        total_watched_ads: buildBuckets("total_watched_ads", adItems, totalWatchedAds),
+        total_revenue: buildBuckets("total_revenue", revItems, totalRevenue)
       };
 
-      drawSingleGraph();
+      drawLineGraph();
+    }
+
+    function drawLineGraph() {
+      const meta = METRIC_META[activeMetric];
+      const points = seriesByMetric[activeMetric] || [];
+      const canvas = document.getElementById("metricCanvas");
+      const ctx = canvas.getContext("2d");
+
+      graphTitleEl.textContent = meta.label;
+      rangeTrigger.textContent = activeRangeLabel + " ▾";
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 62;
+      const padR = 22;
+      const padT = 22;
+      const padB = 38;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const values = points.map((p) => Number(p.value || 0));
+      const maxVal = Math.max(1, ...values);
+
+      // Horizontal grid + Y labels
+      ctx.font = "12px sans-serif";
+      ctx.textAlign = "right";
+      for (let i = 0; i <= 4; i++) {
+        const ratio = i / 4;
+        const y = padT + plotH - ratio * plotH;
+        const tickVal = maxVal * ratio;
+
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+        const label = meta.isMoney ? "$" + tickVal.toFixed(1) : Math.round(tickVal).toString();
+        ctx.fillText(label, padL - 10, y + 4);
+      }
+
+      if (!points.length) return;
+
+      const coords = points.map((pt, idx) => {
+        const x = points.length === 1
+          ? padL + plotW / 2
+          : padL + (idx / (points.length - 1)) * plotW;
+        const y = padT + plotH - (Number(pt.value || 0) / maxVal) * plotH;
+        return { x, y, label: pt.label, value: Number(pt.value || 0) };
+      });
+
+      // Area gradient
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+      grad.addColorStop(0, meta.color + "55");
+      grad.addColorStop(1, meta.color + "00");
+      ctx.beginPath();
+      ctx.moveTo(coords[0].x, padT + plotH);
+      coords.forEach((c) => ctx.lineTo(c.x, c.y));
+      ctx.lineTo(coords[coords.length - 1].x, padT + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Trend line
+      ctx.beginPath();
+      coords.forEach((c, i) => (i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
+      ctx.strokeStyle = meta.color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Dots + X labels
+      coords.forEach((c) => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = meta.color;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(c.label, c.x, h - 14);
+      });
+    }
+
+    async function loadLiveAnalytics() {
+      statusEl.textContent = "Fetching from Supabase...";
+      const [usersRes, subsRes, adsRes, dailyRes, settingsRes] = await Promise.all([
+        db.from("game_users").select("*"),
+        db.from("user_subscriptions").select("*"),
+        db.from("ad_events").select("id,watched_at"),
+        db.from("analytics_daily").select("*").order("metric_date", { ascending: true }).limit(90),
+        db.from("user_settings").select("user_email")
+      ]);
+
+      rawData = {
+        users: usersRes.data || [],
+        subs: subsRes.data || [],
+        ads: adsRes.data || [],
+        daily: dailyRes.data || [],
+        settings: settingsRes.data || []
+      };
+
+      recomputeMetrics();
       statusEl.textContent = "Live data synced.";
     }
 
@@ -339,7 +459,41 @@
         document.querySelectorAll(".kpi-box").forEach((b) => b.classList.remove("active"));
         box.classList.add("active");
         activeMetric = box.dataset.metric;
-        drawSingleGraph();
+        drawLineGraph();
+      });
+    });
+
+    rangeTrigger.addEventListener("click", () => {
+      menuExpanded = !menuExpanded;
+      rangeOptions.classList.toggle("open", menuExpanded);
+      document.querySelectorAll(".range-opt").forEach((opt) => {
+        const isCurrent = opt.dataset.range === activeRange;
+        opt.style.display = (!menuExpanded && !isCurrent) ? "none" : "inline-flex";
+      });
+    });
+
+    document.querySelectorAll(".range-opt").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        const wasAlreadyActive = opt.dataset.range === activeRange && menuExpanded;
+        activeRange = opt.dataset.range;
+        activeRangeLabel = opt.dataset.label;
+        document.querySelectorAll(".range-opt").forEach((o) => o.classList.remove("active"));
+        opt.classList.add("active");
+
+        if (wasAlreadyActive) {
+          // Dobara tap karne par sab options show
+          document.querySelectorAll(".range-opt").forEach((o) => (o.style.display = "inline-flex"));
+          rangeOptions.classList.add("open");
+          menuExpanded = true;
+        } else {
+          // Ek chunne par baqi hide
+          document.querySelectorAll(".range-opt").forEach((o) => {
+            o.style.display = o === opt ? "inline-flex" : "none";
+          });
+          rangeOptions.classList.remove("open");
+          menuExpanded = false;
+        }
+        recomputeMetrics();
       });
     });
 
