@@ -1,1 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ads Settings</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 54px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #475569;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+    .switch input:checked + .slider {
+      background: #2563eb;
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(24px);
+    }
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px 14px;
+      flex-wrap: wrap;
+    }
+    .field-label {
+      font-size: 13.5px;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .num-input {
+      width: 110px;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      color: #93c5fd;
+      background: #172554;
+      border: 1px solid #1d4ed8;
+      border-radius: 999px;
+      padding: 4px 10px;
+      width: fit-content;
+    }
+    .bottom-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+    }
+    .save-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
 
+    @media (max-width: 600px) {
+      .save-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>Ads Settings</h1>
+      <div class="status" id="statusText">Loading ads config...</div>
+    </div>
+
+    <section class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Interstitial Ads</div>
+          <div class="card-desc">Plays between levels based on the level interval set below.</div>
+        </div>
+        <label class="switch" aria-label="Toggle Interstitial Ads">
+          <input type="checkbox" id="interstitialToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field-label" for="interstitialEveryInput">Play after every N levels</label>
+        <input type="number" id="interstitialEveryInput" class="num-input" min="1" max="50" value="3" />
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Rewarded Ads (Wrong Touch Revive)</div>
+          <div class="card-desc">Grants 1 extra chance after 3 wrong touches in gameplay.</div>
+        </div>
+        <label class="switch" aria-label="Toggle Rewarded Ads">
+          <input type="checkbox" id="rewardedToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <span class="badge">Rule: 3 Wrong Touches = 1 Extra Chance (No Hint Ad)</span>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Banner Ads</div>
+          <div class="card-desc">Shown at top/bottom on Home, Notifications, and Me pages only.</div>
+        </div>
+        <label class="switch" aria-label="Toggle Banner Ads">
+          <input type="checkbox" id="bannerToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <span class="badge">Scope: Home, Notifications &amp; Me Only (Gameplay Excluded)</span>
+    </section>
+
+    <div class="bottom-actions">
+      <button type="button" class="save-btn" id="saveBtn">Save Changes</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const statusEl = document.getElementById("statusText");
+    const interstitialToggle = document.getElementById("interstitialToggle");
+    const interstitialEveryInput = document.getElementById("interstitialEveryInput");
+    const rewardedToggle = document.getElementById("rewardedToggle");
+    const bannerToggle = document.getElementById("bannerToggle");
+    const saveBtn = document.getElementById("saveBtn");
+
+    function clampInterval(val) {
+      const n = parseInt(val, 10);
+      if (Number.isNaN(n) || n < 1) return 1;
+      return Math.min(n, 50);
+    }
+
+    async function loadAdsConfig() {
+      statusEl.textContent = "Syncing with Supabase...";
+      const { data, error } = await db
+        .from("game_config")
+        .select("id, interstitial_ads_enabled, interstitial_every_n_levels, rewarded_revive_enabled, banner_ads_enabled")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error) {
+        statusEl.textContent = "Load error: " + error.message;
+        return;
+      }
+
+      interstitialToggle.checked = data ? Boolean(data.interstitial_ads_enabled) : true;
+      interstitialEveryInput.value = data?.interstitial_every_n_levels ?? 3;
+      rewardedToggle.checked = data ? Boolean(data.rewarded_revive_enabled) : true;
+      bannerToggle.checked = data ? Boolean(data.banner_ads_enabled) : true;
+      statusEl.textContent = "Ready.";
+    }
+
+    async function saveAdsConfig() {
+      saveBtn.disabled = true;
+      statusEl.textContent = "Saving ads settings...";
+
+      const everyN = clampInterval(interstitialEveryInput.value);
+      interstitialEveryInput.value = String(everyN);
+
+      const payload = {
+        id: 1,
+        interstitial_ads_enabled: Boolean(interstitialToggle.checked),
+        interstitial_every_n_levels: everyN,
+        rewarded_revive_enabled: Boolean(rewardedToggle.checked),
+        rewarded_revive_chances: 1,
+        banner_ads_enabled: Boolean(bannerToggle.checked),
+        banner_exclude_gameplay: true,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from("game_config")
+        .upsert(payload, { onConflict: "id" });
+
+      if (error) {
+        statusEl.textContent = "Save failed: " + error.message;
+      } else {
+        localStorage.setItem("game_ads_config", JSON.stringify(payload));
+        statusEl.textContent = "Saved to Supabase.";
+      }
+
+      saveBtn.disabled = false;
+    }
+
+    saveBtn.addEventListener("click", saveAdsConfig);
+    loadAdsConfig();
+  </script>
+</body>
+</html>
