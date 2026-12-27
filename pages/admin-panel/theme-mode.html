@@ -1,1 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dark / White Mode Settings</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
 
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 54px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #475569;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+    .switch input:checked + .slider {
+      background: #2563eb;
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(24px);
+    }
+
+    .bottom-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+    }
+    .save-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 600px) {
+      .save-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>Dark / White Mode Settings</h1>
+      <div class="status" id="statusText">Loading setting...</div>
+    </div>
+
+    <section class="card">
+      <div>
+        <div class="card-title">Dual Mode</div>
+        <div class="card-desc" id="modeHint">
+          Users can switch between Dark and White mode.
+        </div>
+      </div>
+      <label class="switch" aria-label="Toggle Dual Mode">
+        <input type="checkbox" id="dualModeToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </section>
+
+    <div class="bottom-actions">
+      <button type="button" class="save-btn" id="saveBtn">Save Changes</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const statusEl = document.getElementById("statusText");
+    const toggleEl = document.getElementById("dualModeToggle");
+    const hintEl = document.getElementById("modeHint");
+    const saveBtn = document.getElementById("saveBtn");
+
+    function syncHint() {
+      hintEl.textContent = toggleEl.checked
+        ? "Users can switch between Dark and White mode."
+        : "Dual mode is OFF. Users cannot switch Dark/White mode.";
+    }
+
+    async function loadConfig() {
+      statusEl.textContent = "Syncing with Supabase...";
+      const { data, error } = await db
+        .from("game_config")
+        .select("id, dual_mode_enabled")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error) {
+        statusEl.textContent = "Load error: " + error.message;
+        syncHint();
+        return;
+      }
+
+      toggleEl.checked = data ? Boolean(data.dual_mode_enabled) : true;
+      syncHint();
+      statusEl.textContent = "Ready.";
+    }
+
+    async function saveConfig() {
+      saveBtn.disabled = true;
+      statusEl.textContent = "Saving setting...";
+
+      const payload = {
+        id: 1,
+        dual_mode_enabled: Boolean(toggleEl.checked),
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await db
+        .from("game_config")
+        .upsert(payload, { onConflict: "id" });
+
+      if (error) {
+        statusEl.textContent = "Save failed: " + error.message;
+      } else {
+        localStorage.setItem("dual_mode_enabled", String(payload.dual_mode_enabled));
+        statusEl.textContent = "Saved to Supabase.";
+      }
+
+      saveBtn.disabled = false;
+    }
+
+    toggleEl.addEventListener("change", syncHint);
+    saveBtn.addEventListener("click", saveConfig);
+    loadConfig();
+  </script>
+</body>
+</html>
