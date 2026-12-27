@@ -1,1 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Management</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100dvh;
+      overflow: hidden;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+    }
+    .app {
+      max-width: 980px;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 16px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header-area {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .pending-pill {
+      display: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fde68a;
+      background: #451a03;
+      border: 1px solid #b45309;
+      border-radius: 999px;
+      padding: 4px 10px;
+    }
+    .pending-pill.show {
+      display: inline-block;
+    }
 
+    /* 4 Filter Tabs */
+    .tabs-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .tab-btn {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #3b82f6;
+    }
+
+    /* Search */
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+    .search-input {
+      flex: 1;
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: #3b82f6;
+    }
+    .clear-search-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 10px;
+      padding: 0 14px;
+      font-size: 13px;
+      cursor: pointer;
+      display: none;
+    }
+
+    /* Scrollable List Area */
+    .list-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+      padding-bottom: 12px;
+    }
+    .user-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .user-card.is-pending {
+      border-color: #d97706;
+    }
+    .user-card.is-deleted {
+      opacity: 0.55;
+      border-color: #dc2626;
+      border-style: dashed;
+    }
+    .user-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .user-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .user-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .user-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .user-email {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .badge-pro {
+      background: #14532d;
+      color: #86efac;
+      border: 1px solid #16a34a;
+    }
+    .badge-free {
+      background: #334155;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+    }
+    .badge-banned {
+      background: #450a0a;
+      color: #fca5a5;
+      border: 1px solid #dc2626;
+    }
+    .badge-draft {
+      background: #451a03;
+      color: #fde68a;
+      border: 1px solid #d97706;
+    }
+    .manage-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .manage-btn.open {
+      background: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    /* Expanded Actions */
+    .actions-drawer {
+      display: none;
+      border-top: 1px solid #334155;
+      padding-top: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .actions-drawer.open {
+      display: flex;
+    }
+    .act-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #ffffff;
+    }
+    .act-upgrade { background: #16a34a; }
+    .act-downgrade { background: #475569; }
+    .act-ban { background: #d97706; }
+    .act-unban { background: #0284c7; }
+    .act-delete { background: #dc2626; }
+    .act-undo { background: #334155; border: 1px solid #64748b; }
+
+    .load-more-btn {
+      width: 100%;
+      background: #1e293b;
+      color: #93c5fd;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .empty-state {
+      text-align: center;
+      color: #94a3b8;
+      padding: 36px 16px;
+      font-size: 14px;
+    }
+
+    /* Sticky Bottom Save Bar */
+    .footer-bar {
+      flex-shrink: 0;
+      background: #0f172a;
+      border-top: 1px solid #334155;
+      padding: 12px 0 14px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .discard-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .discard-btn.show {
+      display: inline-block;
+    }
+    .save-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 640px) {
+      .tabs-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .footer-bar {
+        justify-content: stretch;
+      }
+      .save-btn, .discard-btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header-area">
+      <div class="title-row">
+        <div>
+          <h1>User Management</h1>
+          <div class="status" id="statusText">Loading users...</div>
+        </div>
+        <span class="pending-pill" id="pendingPill">0 unsaved changes</span>
+      </div>
+
+      <div class="tabs-row" id="tabsRow">
+        <button type="button" class="tab-btn active" data-filter="all">All Users</button>
+        <button type="button" class="tab-btn" data-filter="pro">Pro Users</button>
+        <button type="button" class="tab-btn" data-filter="free">Free Users</button>
+        <button type="button" class="tab-btn" data-filter="banned">Banned Users</button>
+      </div>
+
+      <div class="search-row">
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="Search by email or username..."
+          autocomplete="off"
+        />
+        <button type="button" class="clear-search-btn" id="clearSearchBtn">Clear</button>
+      </div>
+    </header>
+
+    <main class="list-scroll" id="usersList"></main>
+
+    <footer class="footer-bar">
+      <button type="button" class="discard-btn" id="discardBtn">Discard</button>
+      <button type="button" class="save-btn" id="saveBtn" disabled>Save Settings</button>
+    </footer>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const PAGE_SIZE = 50;
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let activeFilter = "all";
+    let searchTerm = "";
+    let pageOffset = 0;
+    let hasMore = false;
+    let loadedUsers = [];
+    let openManageId = null;
+
+    // Draft changes keyed by user.id
+    // Value: { is_pro?, gifted_pro?, is_banned?, _delete?: true, _label: string }
+    const pendingChanges = new Map();
+
+    const statusEl = document.getElementById("statusText");
+    const pendingPill = document.getElementById("pendingPill");
+    const usersList = document.getElementById("usersList");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const discardBtn = document.getElementById("discardBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getUserKey(u) {
+      return u.id !== undefined && u.id !== null ? String(u.id) : String(u.email).toLowerCase();
+    }
+
+    function getEffectiveUser(u) {
+      const key = getUserKey(u);
+      const draft = pendingChanges.get(key);
+      if (!draft) return { ...u, _deleted: false, _hasDraft: false };
+      return {
+        ...u,
+        is_pro: draft.is_pro !== undefined ? draft.is_pro : Boolean(u.is_pro),
+        gifted_pro: draft.gifted_pro !== undefined ? draft.gifted_pro : Boolean(u.gifted_pro),
+        is_banned: draft.is_banned !== undefined ? draft.is_banned : Boolean(u.is_banned),
+        _deleted: Boolean(draft._delete),
+        _hasDraft: true
+      };
+    }
+
+    function syncPendingUI() {
+      const count = pendingChanges.size;
+      pendingPill.textContent = `${count} unsaved ${count === 1 ? "change" : "changes"}`;
+      pendingPill.classList.toggle("show", count > 0);
+      discardBtn.classList.toggle("show", count > 0);
+      saveBtn.disabled = count === 0;
+    }
+
+    function stageChange(u, patch) {
+      const key = getUserKey(u);
+      const existing = pendingChanges.get(key) || {};
+      const next = { ...existing, ...patch, _ref: u };
+
+      // Agar delete cancel nahi hua aur fields original ke barabar aa gaye to clear
+      if (!next._delete) {
+        const effPro = next.is_pro !== undefined ? next.is_pro : Boolean(u.is_pro);
+        const effBanned = next.is_banned !== undefined ? next.is_banned : Boolean(u.is_banned);
+        if (effPro === Boolean(u.is_pro) && effBanned === Boolean(u.is_banned)) {
+          pendingChanges.delete(key);
+          syncPendingUI();
+          renderList();
+          return;
+        }
+      }
+
+      pendingChanges.set(key, next);
+      syncPendingUI();
+      renderList();
+    }
+
+    function undoUserDraft(key) {
+      pendingChanges.delete(key);
+      syncPendingUI();
+      renderList();
+    }
+
+    function renderList() {
+      if (!loadedUsers.length) {
+        usersList.innerHTML = `<div class="empty-state">No users found for this filter.</div>`;
+        return;
+      }
+
+      const cardsHtml = loadedUsers.map((raw) => {
+        const key = getUserKey(raw);
+        const u = getEffectiveUser(raw);
+        const isOpen = openManageId === key;
+        const displayName = (u.username || "").trim() || u.email || "Unknown User";
+
+        const badges = [];
+        badges.push(u.is_pro ? `<span class="badge badge-pro">Pro</span>` : `<span class="badge badge-free">Free</span>`);
+        if (u.is_banned) badges.push(`<span class="badge badge-banned">Banned</span>`);
+        if (u._deleted) badges.push(`<span class="badge badge-banned">Pending Delete</span>`);
+        else if (u._hasDraft) badges.push(`<span class="badge badge-draft">Unsaved</span>`);
+
+        const actionButtons = [];
+        if (!u._deleted) {
+          if (!u.is_pro) {
+            actionButtons.push(`<button type="button" class="act-btn act-upgrade" data-action="upgrade" data-key="${escapeHtml(key)}">Upgrade User</button>`);
+          } else {
+            actionButtons.push(`<button type="button" class="act-btn act-downgrade" data-action="downgrade" data-key="${escapeHtml(key)}">Downgrade User</button>`);
+          }
+          if (u.is_banned) {
+            actionButtons.push(`<button type="button" class="act-btn act-unban" data-action="unban" data-key="${escapeHtml(key)}">Unban User</button>`);
+          } else {
+            actionButtons.push(`<button type="button" class="act-btn act-ban" data-action="ban" data-key="${escapeHtml(key)}">Ban User</button>`);
+          }
+          actionButtons.push(`<button type="button" class="act-btn act-delete" data-action="delete" data-key="${escapeHtml(key)}">Delete User</button>`);
+        }
+        if (u._hasDraft) {
+          actionButtons.push(`<button type="button" class="act-btn act-undo" data-action="undo" data-key="${escapeHtml(key)}">Undo</button>`);
+        }
+
+        return `
+          <article class="user-card ${u._hasDraft ? "is-pending" : ""} ${u._deleted ? "is-deleted" : ""}">
+            <div class="user-main">
+              <div class="user-info">
+                <div class="user-name-row">
+                  <span class="user-name">${escapeHtml(displayName)}</span>
+                  ${badges.join("")}
+                </div>
+                <div class="user-email">${escapeHtml(u.email || "")}</div>
+              </div>
+              <button
+                type="button"
+                class="manage-btn ${isOpen ? "open" : ""}"
+                data-toggle-manage="${escapeHtml(key)}"
+              >${isOpen ? "Close" : "Manage User"}</button>
+            </div>
+            <div class="actions-drawer ${isOpen ? "open" : ""}">
+              ${actionButtons.join("")}
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      const loadMoreHtml = hasMore
+        ? `<button type="button" class="load-more-btn" id="loadMoreBtn">Load More Users</button>`
+        : "";
+
+      usersList.innerHTML = cardsHtml + loadMoreHtml;
+
+      document.getElementById("loadMoreBtn")?.addEventListener("click", () => {
+        fetchUsers(false);
+      });
+    }
+
+    usersList.addEventListener("click", (e) => {
+      const toggleBtn = e.target.closest("[data-toggle-manage]");
+      if (toggleBtn) {
+        const key = toggleBtn.dataset.toggleManage;
+        openManageId = openManageId === key ? null : key;
+        renderList();
+        return;
+      }
+
+      const actBtn = e.target.closest("[data-action]");
+      if (!actBtn) return;
+
+      const action = actBtn.dataset.action;
+      const key = actBtn.dataset.key;
+      const rawUser = loadedUsers.find((u) => getUserKey(u) === key);
+      if (!rawUser) return;
+
+      if (action === "upgrade") {
+        stageChange(rawUser, { is_pro: true, gifted_pro: true });
+      } else if (action === "downgrade") {
+        stageChange(rawUser, { is_pro: false, gifted_pro: false });
+      } else if (action === "ban") {
+        stageChange(rawUser, { is_banned: true });
+      } else if (action === "unban") {
+        stageChange(rawUser, { is_banned: false });
+      } else if (action === "delete") {
+        if (confirm(`Mark ${rawUser.email || rawUser.username || "this user"} for deletion? (Will apply when you click Save Settings)`)) {
+          stageChange(rawUser, { _delete: true });
+        }
+      } else if (action === "undo") {
+        undoUserDraft(key);
+      }
+    });
+
+    async function fetchUsers(reset = true) {
+      if (reset) {
+        pageOffset = 0;
+        loadedUsers = [];
+        openManageId = null;
+        usersList.innerHTML = `<div class="empty-state">Loading users...</div>`;
+      }
+
+      statusEl.textContent = "Fetching users...";
+
+      let query = db
+        .from("game_users")
+        .select("*")
+        .order("email", { ascending: true })
+        .range(pageOffset, pageOffset + PAGE_SIZE - 1);
+
+      if (activeFilter === "pro") {
+        query = query.eq("is_pro", true);
+      } else if (activeFilter === "free") {
+        query = query.eq("is_pro", false);
+      } else if (activeFilter === "banned") {
+        query = query.eq("is_banned", true);
+      }
+
+      const term = searchTerm.trim();
+      if (term) {
+        const safe = term.replace(/[,%()]/g, "");
+        query = query.or(`email.ilike.%${safe}%,username.ilike.%${safe}%`);
+      }
+
+      const { data, error } = await query;
+
+      if (error) {
+        statusEl.textContent = "Load error: " + error.message;
+        return;
+      }
+
+      const batch = data || [];
+      loadedUsers = reset ? batch : loadedUsers.concat(batch);
+      pageOffset += batch.length;
+      hasMore = batch.length === PAGE_SIZE;
+
+      statusEl.textContent = `Showing ${loadedUsers.length} user${loadedUsers.length === 1 ? "" : "s"}${hasMore ? " (more available)" : ""}.`;
+      renderList();
+    }
+
+    async function saveAllSettings() {
+      if (pendingChanges.size === 0) return;
+      saveBtn.disabled = true;
+      discardBtn.classList.remove("show");
+      statusEl.textContent = "Saving changes to Supabase...";
+
+      let failed = 0;
+      const entries = Array.from(pendingChanges.entries());
+
+      for (const [key, change] of entries) {
+        const ref = change._ref;
+        const matchCol = ref.id !== undefined && ref.id !== null ? "id" : "email";
+        const matchVal = ref.id !== undefined && ref.id !== null ? ref.id : ref.email;
+
+        if (change._delete) {
+          const { error } = await db.from("game_users").delete().eq(matchCol, matchVal);
+          if (error) {
+            failed++;
+          } else {
+            pendingChanges.delete(key);
+          }
+          continue;
+        }
+
+        const updatePayload = {};
+        if (change.is_pro !== undefined) updatePayload.is_pro = change.is_pro;
+        if (change.gifted_pro !== undefined) updatePayload.gifted_pro = change.gifted_pro;
+        if (change.is_banned !== undefined) updatePayload.is_banned = change.is_banned;
+
+        const { error } = await db.from("game_users").update(updatePayload).eq(matchCol, matchVal);
+        if (error) {
+          failed++;
+        } else {
+          pendingChanges.delete(key);
+        }
+      }
+
+      syncPendingUI();
+      if (failed > 0) {
+        statusEl.textContent = `Saved with ${failed} error(s). Please retry.`;
+      } else {
+        statusEl.textContent = "All user changes saved.";
+      }
+      await fetchUsers(true);
+    }
+
+    document.querySelectorAll("#tabsRow .tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#tabsRow .tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        fetchUsers(true);
+      });
+    });
+
+    let searchTimer = null;
+    searchInput.addEventListener("input", () => {
+      searchTerm = searchInput.value;
+      clearSearchBtn.style.display = searchTerm.trim() ? "inline-block" : "none";
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => fetchUsers(true), 280);
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      searchTerm = "";
+      clearSearchBtn.style.display = "none";
+      fetchUsers(true);
+    });
+
+    discardBtn.addEventListener("click", () => {
+      pendingChanges.clear();
+      syncPendingUI();
+      renderList();
+      statusEl.textContent = "Unsaved changes discarded.";
+    });
+
+    saveBtn.addEventListener("click", saveAllSettings);
+
+    fetchUsers(true);
+  </script>
+</body>
+</html>
