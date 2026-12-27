@@ -1,1 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio Settings</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .card-desc {
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.4;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 54px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #475569;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 3px;
+      top: 3px;
+      background: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+    .switch input:checked + .slider {
+      background: #2563eb;
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(24px);
+    }
+    .upload-box {
+      background: #0f172a;
+      border: 1px dashed #475569;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .upload-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .file-input {
+      font-size: 13px;
+      color: #cbd5e1;
+      max-width: 100%;
+    }
+    .clear-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    audio {
+      width: 100%;
+      height: 36px;
+    }
+    .scope-badge {
+      display: inline-block;
+      font-size: 12px;
+      color: #93c5fd;
+      background: #172554;
+      border: 1px solid #1d4ed8;
+      border-radius: 999px;
+      padding: 4px 10px;
+      width: fit-content;
+    }
+    .bottom-actions {
+      display: flex;
+      justify-content: flex-end;
+      padding-bottom: 12px;
+    }
+    .save-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 600px) {
+      .save-btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div>
+      <h1>Audio Settings</h1>
+      <div class="status" id="statusText">Loading audio config...</div>
+    </div>
+
+    <section class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Successful Arrow Escape Sound</div>
+          <div class="card-desc">Plays when a player clears an arrow. Uses uploaded file if set, otherwise fallback tone.</div>
+        </div>
+        <label class="switch" aria-label="Toggle Escape Sound">
+          <input type="checkbox" id="escapeToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="upload-box">
+        <div class="upload-row">
+          <input id="escapeFile" class="file-input" type="file" accept="audio/*" />
+          <button type="button" class="clear-btn" id="clearEscapeBtn">Clear File</button>
+        </div>
+        <audio id="escapeAudio" controls preload="none"></audio>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <div>
+          <div class="card-title">Background Score</div>
+          <div class="card-desc">Continuous game soundtrack during active levels and gameplay.</div>
+        </div>
+        <label class="switch" aria-label="Toggle Background Score">
+          <input type="checkbox" id="bgToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <span class="scope-badge">Scope: Levels &amp; Gameplay Only (Notifications &amp; Me excluded)</span>
+      <div class="upload-box">
+        <div class="upload-row">
+          <input id="bgFile" class="file-input" type="file" accept="audio/*" />
+          <button type="button" class="clear-btn" id="clearBgBtn">Clear File</button>
+        </div>
+        <audio id="bgAudio" controls loop preload="none"></audio>
+      </div>
+    </section>
+
+    <div class="bottom-actions">
+      <button type="button" class="save-btn" id="saveBtn">Save Changes</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const STORAGE_BUCKET = "branding-assets";
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const statusEl = document.getElementById("statusText");
+    const escapeToggle = document.getElementById("escapeToggle");
+    const escapeFileInput = document.getElementById("escapeFile");
+    const clearEscapeBtn = document.getElementById("clearEscapeBtn");
+    const escapeAudio = document.getElementById("escapeAudio");
+
+    const bgToggle = document.getElementById("bgToggle");
+    const bgFileInput = document.getElementById("bgFile");
+    const clearBgBtn = document.getElementById("clearBgBtn");
+    const bgAudio = document.getElementById("bgAudio");
+
+    const saveBtn = document.getElementById("saveBtn");
+
+    let currentEscapeUrl = "";
+    let currentBgUrl = "";
+    let pendingEscapeFile = null;
+    let pendingBgFile = null;
+    let escapePreviewUrl = null;
+    let bgPreviewUrl = null;
+
+    function setAudioPreview(audioEl, src) {
+      if (src) {
+        audioEl.src = src;
+        audioEl.style.display = "block";
+      } else {
+        audioEl.pause();
+        audioEl.removeAttribute("src");
+        audioEl.load();
+        audioEl.style.display = "none";
+      }
+    }
+
+    escapeFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (escapePreviewUrl) URL.revokeObjectURL(escapePreviewUrl);
+      pendingEscapeFile = file;
+      escapePreviewUrl = URL.createObjectURL(file);
+      setAudioPreview(escapeAudio, escapePreviewUrl);
+    });
+
+    bgFileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (bgPreviewUrl) URL.revokeObjectURL(bgPreviewUrl);
+      pendingBgFile = file;
+      bgPreviewUrl = URL.createObjectURL(file);
+      setAudioPreview(bgAudio, bgPreviewUrl);
+    });
+
+    clearEscapeBtn.addEventListener("click", () => {
+      pendingEscapeFile = null;
+      escapeFileInput.value = "";
+      if (escapePreviewUrl) {
+        URL.revokeObjectURL(escapePreviewUrl);
+        escapePreviewUrl = null;
+      }
+      currentEscapeUrl = "";
+      setAudioPreview(escapeAudio, "");
+    });
+
+    clearBgBtn.addEventListener("click", () => {
+      pendingBgFile = null;
+      bgFileInput.value = "";
+      if (bgPreviewUrl) {
+        URL.revokeObjectURL(bgPreviewUrl);
+        bgPreviewUrl = null;
+      }
+      currentBgUrl = "";
+      setAudioPreview(bgAudio, "");
+    });
+
+    async function uploadAudioFile(file, prefix) {
+      const ext = (file.name.split(".").pop() || "mp3").toLowerCase();
+      const path = `audio/${prefix}_${Date.now()}.${ext}`;
+      const { error } = await db.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data } = db.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+      return data?.publicUrl || "";
+    }
+
+    async function loadAudioConfig() {
+      statusEl.textContent = "Syncing with Supabase...";
+      const { data, error } = await db
+        .from("game_config")
+        .select("id, escape_sound_enabled, escape_sound_url, bg_music_enabled, bg_music_url")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (error) {
+        statusEl.textContent = "Load error: " + error.message;
+        setAudioPreview(escapeAudio, "");
+        setAudioPreview(bgAudio, "");
+        return;
+      }
+
+      escapeToggle.checked = data ? Boolean(data.escape_sound_enabled) : true;
+      bgToggle.checked = data ? Boolean(data.bg_music_enabled) : true;
+      currentEscapeUrl = data?.escape_sound_url || "";
+      currentBgUrl = data?.bg_music_url || "";
+
+      setAudioPreview(escapeAudio, currentEscapeUrl);
+      setAudioPreview(bgAudio, currentBgUrl);
+      statusEl.textContent = "Ready.";
+    }
+
+    async function saveAudioConfig() {
+      saveBtn.disabled = true;
+      statusEl.textContent = "Saving audio settings...";
+
+      try {
+        if (pendingEscapeFile) {
+          currentEscapeUrl = await uploadAudioFile(pendingEscapeFile, "escape");
+          pendingEscapeFile = null;
+          escapeFileInput.value = "";
+        }
+
+        if (pendingBgFile) {
+          currentBgUrl = await uploadAudioFile(pendingBgFile, "bgm");
+          pendingBgFile = null;
+          bgFileInput.value = "";
+        }
+
+        const payload = {
+          id: 1,
+          escape_sound_enabled: Boolean(escapeToggle.checked),
+          escape_sound_url: currentEscapeUrl,
+          bg_music_enabled: Boolean(bgToggle.checked),
+          bg_music_url: currentBgUrl,
+          bg_music_gameplay_only: true,
+          updated_at: new Date().toISOString()
+        };
+
+        const { error } = await db
+          .from("game_config")
+          .upsert(payload, { onConflict: "id" });
+
+        if (error) throw error;
+
+        localStorage.setItem("game_audio_config", JSON.stringify(payload));
+        setAudioPreview(escapeAudio, currentEscapeUrl);
+        setAudioPreview(bgAudio, currentBgUrl);
+        statusEl.textContent = "Saved to Supabase.";
+      } catch (err) {
+        statusEl.textContent = "Save failed: " + (err?.message || err);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+
+    saveBtn.addEventListener("click", saveAudioConfig);
+    loadAudioConfig();
+  </script>
+</body>
+</html>
 
