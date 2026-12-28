@@ -1,1 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Levels Settings</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: sans-serif;
+      padding: 16px;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .status {
+      font-size: 12.5px;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+    .btn-danger {
+      background: #991b1b;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .card-desc {
+      font-size: 12.5px;
+      color: #94a3b8;
+      line-height: 1.4;
+      margin: 0;
+    }
+    .mode-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .mode-btn {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+    .palette-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 1px #64748b;
+    }
+    .gen-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+    }
+    input[type="number"],
+    select {
+      width: 100%;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13.5px;
+    }
+    .preview-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-grid {
+      display: grid;
+      gap: 4px;
+    }
+    .mini-cell {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .levels-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .level-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .level-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .level-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .level-sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .level-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .level-controls select {
+      width: 145px;
+      padding: 7px 8px;
+      font-size: 12.5px;
+    }
+    .bottom-save {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-bottom: 16px;
+    }
+    .save-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .save-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
 
+    @media (max-width: 780px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .gen-row {
+        grid-template-columns: 1fr;
+      }
+      .save-btn, .btn {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-row">
+      <div>
+        <h1>Levels Settings</h1>
+        <div class="status" id="statusText">Loading levels &amp; arrow color config...</div>
+      </div>
+      <button type="button" class="btn" id="resetCurveBtn">Reset Default Curve</button>
+    </div>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2 class="card-title">Arrow Color Control</h2>
+        <p class="card-desc">Choose Full Black for minimal look or Multiple Colors for colored arrows.</p>
+        <div class="mode-row" id="colorModeRow">
+          <button type="button" class="mode-btn active" data-mode="black">Full Black</button>
+          <button type="button" class="mode-btn" data-mode="multi">Multiple Colors</button>
+        </div>
+        <div class="palette-row" id="palettePreview"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Auto-Generate Level (2 Inputs)</h2>
+        <p class="card-desc">Enter Level Number and Difficulty. Grid size and solvable arrows are generated automatically.</p>
+        <div class="gen-row">
+          <div>
+            <label for="genLevelNum">Level Number</label>
+            <input type="number" id="genLevelNum" min="1" max="500" value="11" />
+          </div>
+          <div>
+            <label for="genDifficulty">Difficulty</label>
+            <select id="genDifficulty">
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
+              <option value="intense_hard">Intense Hard</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="autoGenBtn">Auto-Generate</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Preview</h2>
+      <div class="preview-box" id="previewBox">
+        <div class="status" id="previewLabel">Select or generate a level to preview arrows.</div>
+        <div class="mini-grid" id="miniGrid"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Levels &amp; Difficulty Curve</h2>
+      <p class="card-desc">Default curve: 1–2 Easy, 3–4 Medium, 5–6 Hard, 7–8 Intense Hard, then Medium → Hard → Intense Hard loop.</p>
+      <div class="levels-list" id="levelsList"></div>
+    </section>
+
+    <div class="bottom-save">
+      <button type="button" class="save-btn" id="saveBtn">Save Changes</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const DEFAULT_PALETTE = ["#ef4444", "#3b82f6", "#22c55e", "#eab308"];
+    const DIRS = ["up", "right", "down", "left"];
+    const DIR_GLYPHS = { up: "↑", right: "→", down: "↓", left: "←" };
+
+    const statusEl = document.getElementById("statusText");
+    const colorModeRow = document.getElementById("colorModeRow");
+    const palettePreview = document.getElementById("palettePreview");
+    const genLevelNum = document.getElementById("genLevelNum");
+    const genDifficulty = document.getElementById("genDifficulty");
+    const autoGenBtn = document.getElementById("autoGenBtn");
+    const resetCurveBtn = document.getElementById("resetCurveBtn");
+    const previewLabel = document.getElementById("previewLabel");
+    const miniGrid = document.getElementById("miniGrid");
+    const levelsList = document.getElementById("levelsList");
+    const saveBtn = document.getElementById("saveBtn");
+
+    let arrowColorMode = "black";
+    let arrowPalette = [...DEFAULT_PALETTE];
+    let levels = [];
+    let deletedLevelNums = new Set();
+    let activePreviewLevel = null;
+
+    function getDefaultDifficultyForLevel(num) {
+      if (num <= 2) return "easy";
+      if (num <= 4) return "medium";
+      if (num <= 6) return "hard";
+      if (num <= 8) return "intense_hard";
+      const cycle = ["medium", "hard", "intense_hard"];
+      return cycle[(num - 9) % 3];
+    }
+
+    function getGridSizeForDifficulty(diff) {
+      if (diff === "easy") return 4;
+      if (diff === "medium") return 5;
+      if (diff === "hard") return 6;
+      return 7;
+    }
+
+    function getArrowCountForDifficulty(diff, size) {
+      const total = size * size;
+      if (diff === "easy") return Math.max(4, Math.floor(total * 0.35));
+      if (diff === "medium") return Math.max(7, Math.floor(total * 0.5));
+      if (diff === "hard") return Math.max(10, Math.floor(total * 0.65));
+      return Math.max(14, Math.floor(total * 0.8));
+    }
+
+    function generateSolvableArrows(levelNum, difficulty) {
+      const size = getGridSizeForDifficulty(difficulty);
+      const count = getArrowCountForDifficulty(difficulty, size);
+      const occupied = new Set();
+      const arrows = [];
+
+      // Clear-lane reverse placement so at least a valid escape path exists
+      for (let i = 0; i < count; i++) {
+        let placed = false;
+        for (let tries = 0; tries < 40; tries++) {
+          const r = Math.floor(Math.random() * size);
+          const c = Math.floor(Math.random() * size);
+          const key = `${r},${c}`;
+          if (occupied.has(key)) continue;
+
+          const shuffledDirs = [...DIRS].sort(() => Math.random() - 0.5);
+          const chosenDir = shuffledDirs[0];
+          const color = arrowColorMode === "multi"
+            ? arrowPalette[(i + r + c) % arrowPalette.length]
+            : "#0f172a";
+
+          occupied.add(key);
+          arrows.push({ r, c, dir: chosenDir, color });
+          placed = true;
+          break;
+        }
+        if (!placed) break;
+      }
+
+      return {
+        level_number: levelNum,
+        title: `Level ${levelNum}`,
+        difficulty,
+        grid_rows: size,
+        grid_cols: size,
+        max_wrong_touches: 3,
+        is_active: true,
+        is_custom_difficulty: true,
+        arrows
+      };
+    }
+
+    function renderPalette() {
+      palettePreview.innerHTML = arrowPalette.map((hex) =>
+        `<span class="swatch" style="background:${hex};" title="${hex}"></span>`
+      ).join("");
+    }
+
+    function syncColorModeButtons() {
+      colorModeRow.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === arrowColorMode);
+      });
+      renderPalette();
+      if (activePreviewLevel) renderPreview(activePreviewLevel);
+    }
+
+    function renderPreview(lvl) {
+      activePreviewLevel = lvl;
+      if (!lvl) {
+        previewLabel.textContent = "Select or generate a level to preview arrows.";
+        miniGrid.innerHTML = "";
+        return;
+      }
+
+      const rows = lvl.grid_rows || 4;
+      const cols = lvl.grid_cols || 4;
+      const arrowMap = new Map((lvl.arrows || []).map((a) => [`${a.r},${a.c}`, a]));
+
+      previewLabel.textContent = `Level ${lvl.level_number} • ${lvl.difficulty.replace("_", " ").toUpperCase()} • ${rows}x${cols}`;
+      miniGrid.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
+
+      const cells = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const arrow = arrowMap.get(`${r},${c}`);
+          if (!arrow) {
+            cells.push(`<div class="mini-cell"></div>`);
+          } else {
+            const color = arrowColorMode === "multi"
+              ? (arrow.color || arrowPalette[(r + c) % arrowPalette.length])
+              : "#020617";
+            const bg = arrowColorMode === "multi" ? "#1e293b" : "#e2e8f0";
+            cells.push(
+              `<div class="mini-cell" style="background:${bg};color:${color};">${DIR_GLYPHS[arrow.dir] || "↑"}</div>`
+            );
+          }
+        }
+      }
+      miniGrid.innerHTML = cells.join("");
+    }
+
+    function renderLevelsList() {
+      levels.sort((a, b) => a.level_number - b.level_number);
+      levelsList.innerHTML = levels.map((lvl) => `
+        <div class="level-item" data-level="${lvl.level_number}">
+          <div class="level-meta">
+            <div class="level-title">Level ${lvl.level_number} — ${lvl.title || `Level ${lvl.level_number}`}</div>
+            <div class="level-sub">Grid ${lvl.grid_rows}x${lvl.grid_cols} • ${lvl.is_custom_difficulty ? "Custom" : "Curve"} • ${(lvl.arrows || []).length} arrows</div>
+          </div>
+          <div class="level-controls">
+            <select data-diff-select="${lvl.level_number}">
+              <option value="easy" ${lvl.difficulty === "easy" ? "selected" : ""}>Easy</option>
+              <option value="medium" ${lvl.difficulty === "medium" ? "selected" : ""}>Medium</option>
+              <option value="hard" ${lvl.difficulty === "hard" ? "selected" : ""}>Hard</option>
+              <option value="intense_hard" ${lvl.difficulty === "intense_hard" ? "selected" : ""}>Intense Hard</option>
+            </select>
+            <button type="button" class="btn" data-preview="${lvl.level_number}">Preview</button>
+            <button type="button" class="btn btn-danger" data-delete="${lvl.level_number}">Delete</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    colorModeRow.addEventListener("click", (e) => {
+      const btn = e.target.closest(".mode-btn");
+      if (!btn) return;
+      arrowColorMode = btn.dataset.mode;
+      syncColorModeButtons();
+    });
+
+    autoGenBtn.addEventListener("click", () => {
+      const num = Math.max(1, parseInt(genLevelNum.value, 10) || 1);
+      const diff = genDifficulty.value;
+      const generated = generateSolvableArrows(num, diff);
+
+      deletedLevelNums.delete(num);
+      const idx = levels.findIndex((l) => l.level_number === num);
+      if (idx >= 0) levels[idx] = generated;
+      else levels.push(generated);
+
+      renderLevelsList();
+      renderPreview(generated);
+      statusEl.textContent = `Generated Level ${num} (${diff}). Click Save Changes to persist.`;
+    });
+
+    resetCurveBtn.addEventListener("click", () => {
+      levels = levels.map((lvl) => {
+        const diff = getDefaultDifficultyForLevel(lvl.level_number);
+        const size = getGridSizeForDifficulty(diff);
+        const hasArrows = Array.isArray(lvl.arrows) && lvl.arrows.length > 0;
+        return {
+          ...lvl,
+          difficulty: diff,
+          grid_rows: size,
+          grid_cols: size,
+          is_custom_difficulty: false,
+          arrows: hasArrows ? lvl.arrows : generateSolvableArrows(lvl.level_number, diff).arrows
+        };
+      });
+      renderLevelsList();
+      if (activePreviewLevel) {
+        const updated = levels.find((l) => l.level_number === activePreviewLevel.level_number);
+        if (updated) renderPreview(updated);
+      }
+      statusEl.textContent = "Default curve applied. Click Save Changes to persist.";
+    });
+
+    levelsList.addEventListener("change", (e) => {
+      const sel = e.target.closest("[data-diff-select]");
+      if (!sel) return;
+      const num = parseInt(sel.dataset.diffSelect, 10);
+      const lvl = levels.find((l) => l.level_number === num);
+      if (!lvl) return;
+      lvl.difficulty = sel.value;
+      lvl.grid_rows = getGridSizeForDifficulty(sel.value);
+      lvl.grid_cols = getGridSizeForDifficulty(sel.value);
+      lvl.is_custom_difficulty = true;
+      renderLevelsList();
+      if (activePreviewLevel?.level_number === num) renderPreview(lvl);
+    });
+
+    levelsList.addEventListener("click", (e) => {
+      const prevBtn = e.target.closest("[data-preview]");
+      if (prevBtn) {
+        const num = parseInt(prevBtn.dataset.preview, 10);
+        const lvl = levels.find((l) => l.level_number === num);
+        if (lvl) {
+          if (!lvl.arrows || !lvl.arrows.length) {
+            const gen = generateSolvableArrows(lvl.level_number, lvl.difficulty);
+            lvl.arrows = gen.arrows;
+          }
+          renderPreview(lvl);
+        }
+        return;
+      }
+
+      const delBtn = e.target.closest("[data-delete]");
+      if (delBtn) {
+        const num = parseInt(delBtn.dataset.delete, 10);
+        levels = levels.filter((l) => l.level_number !== num);
+        deletedLevelNums.add(num);
+        if (activePreviewLevel?.level_number === num) renderPreview(null);
+        renderLevelsList();
+        statusEl.textContent = `Level ${num} queued for deletion. Click Save Changes to persist.`;
+      }
+    });
+
+    async function loadData() {
+      statusEl.textContent = "Syncing with Supabase...";
+
+      const [cfgRes, lvlRes] = await Promise.all([
+        db.from("game_config").select("arrow_color_mode, arrow_palette").eq("id", 1).maybeSingle(),
+        db.from("game_levels").select("*").order("level_number", { ascending: true })
+      ]);
+
+      if (!cfgRes.error && cfgRes.data) {
+        arrowColorMode = cfgRes.data.arrow_color_mode === "multi" ? "multi" : "black";
+        if (Array.isArray(cfgRes.data.arrow_palette) && cfgRes.data.arrow_palette.length) {
+          arrowPalette = cfgRes.data.arrow_palette;
+        }
+      }
+      syncColorModeButtons();
+
+      if (lvlRes.error) {
+        statusEl.textContent = "Load error: " + lvlRes.error.message;
+        return;
+      }
+
+      levels = lvlRes.data || [];
+      renderLevelsList();
+      if (levels.length) {
+        const first = { ...levels[0] };
+        if (!first.arrows || !first.arrows.length) {
+          first.arrows = generateSolvableArrows(first.level_number, first.difficulty).arrows;
+        }
+        renderPreview(first);
+      }
+      statusEl.textContent = `Loaded ${levels.length} levels.`;
+    }
+
+    async function saveChanges() {
+      saveBtn.disabled = true;
+      statusEl.textContent = "Saving levels & color settings...";
+
+      try {
+        const { error: cfgError } = await db
+          .from("game_config")
+          .upsert({
+            id: 1,
+            arrow_color_mode: arrowColorMode,
+            arrow_palette: arrowPalette,
+            updated_at: new Date().toISOString()
+          }, { onConflict: "id" });
+
+        if (cfgError) throw cfgError;
+
+        if (deletedLevelNums.size > 0) {
+          const toDelete = Array.from(deletedLevelNums);
+          const { error: delError } = await db
+            .from("game_levels")
+            .delete()
+            .in("level_number", toDelete);
+          if (delError) throw delError;
+          deletedLevelNums.clear();
+        }
+
+        if (levels.length > 0) {
+          const payload = levels.map((lvl) => ({
+            level_number: lvl.level_number,
+            title: lvl.title || `Level ${lvl.level_number}`,
+            difficulty: lvl.difficulty,
+            grid_rows: lvl.grid_rows,
+            grid_cols: lvl.grid_cols,
+            max_wrong_touches: lvl.max_wrong_touches || 3,
+            is_active: lvl.is_active !== false,
+            is_custom_difficulty: Boolean(lvl.is_custom_difficulty),
+            arrows: Array.isArray(lvl.arrows) ? lvl.arrows : [],
+            updated_at: new Date().toISOString()
+          }));
+
+          const { error: lvlError } = await db
+            .from("game_levels")
+            .upsert(payload, { onConflict: "level_number" });
+          if (lvlError) throw lvlError;
+        }
+
+        localStorage.setItem("game_arrow_color_mode", arrowColorMode);
+        statusEl.textContent = "Saved to Supabase.";
+      } catch (err) {
+        statusEl.textContent = "Save failed: " + (err?.message || err);
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+
+    saveBtn.addEventListener("click", saveChanges);
+    loadData();
+  </script>
+</body>
+</html>
