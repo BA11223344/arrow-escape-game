@@ -139,7 +139,7 @@
       touch-action: manipulation;
     }
     .arrow-group { cursor: pointer; }
-    .arrow-group.escaped-done { opacity: 0; pointer-events: none; }
+    .arrow-group.escaped-done { display: none; }
     .levels-list {
       display: flex; flex-direction: column; gap: 10px;
       max-height: 440px; overflow-y: auto; padding-right: 4px;
@@ -240,12 +240,12 @@
     </section>
 
     <section class="card">
-      <h2 class="card-title">Gameplay Preview (Train Escape + Wrong-Touch Feedback)</h2>
+      <h2 class="card-title">Gameplay Preview (Train Slide + Red-Lock Chain Escape)</h2>
       <div class="preview-box">
         <div class="preview-hud">
           <span id="previewLabel">Generate or select a level to play-test.</span>
           <div class="hud-actions">
-            <span id="playStats">Left: 0 | Wrong: 0</span>
+            <span id="playStats">Left: 0 | Locked Red: 0 | Wrong: 0</span>
             <button type="button" class="btn" id="replayBtn">Replay</button>
           </div>
         </div>
@@ -318,10 +318,11 @@
     let arrowPalette = [...DEFAULT_PALETTE];
     let levels = [];
     let deletedLevelNums = new Set();
+
     let activePreviewLevel = null;
     let escapedIds = new Set();
-    let animatingIds = new Set();
-    let wrongIds = new Set();
+    let escapingIds = new Set();
+    let lockedRedIds = new Set();
     let wrongTouchCount = 0;
     let toastTimer = null;
 
@@ -436,7 +437,7 @@
 
       for (let i = 0; i < targetCount; i++) {
         let built = null;
-        for (let attempt = 0; attempt < 120; attempt++) {
+        for (let attempt = 0; attempt < 140; attempt++) {
           const [startR, startC] = maskCells[Math.floor(Math.random() * maskCells.length)];
           const startKey = `${startR},${startC}`;
           if (occupied.has(startKey)) continue;
@@ -520,7 +521,7 @@
       const mask = buildShapeMask(lvl.shape || "square", size);
       const blocked = new Set();
       (lvl.arrows || []).forEach((other) => {
-        if (other.id === arrow.id || escapedIds.has(other.id) || animatingIds.has(other.id)) return;
+        if (other.id === arrow.id || escapedIds.has(other.id) || escapingIds.has(other.id)) return;
         (other.points || []).forEach(([r, c]) => blocked.add(`${r},${c}`));
       });
 
@@ -538,48 +539,94 @@
       return true;
     }
 
-    function buildTrackPoints(pts, exitDir, size, cell, pad) {
-      const centers = pts.map(([r, c]) => [pad + (c + 0.5) * cell, pad + (r + 0.5) * cell]);
-      const [hr, hc] = pts[pts.length - 1];
+    function buildTrackPolyline(pts, exitDir, size, cell, pad) {
+      const bodyPts = pts.map(([r, c]) => ({
+        x: pad + (c + 0.5) * cell,
+        y: pad + (r + 0.5) * cell
+      }));
+      const last = bodyPts[bodyPts.length - 1];
       const [dr, dc] = DELTAS[exitDir || "right"];
-      let steps = 1;
-      let nr = hr + dr;
-      let nc = hc + dc;
-      while (nr >= 0 && nr < size && nc >= 0 && nc < size) {
-        steps += 1;
-        nr += dr;
-        nc += dc;
-      }
-      const exitPt = [
-        pad + (hc + 0.5 + dc * (steps + 1.2)) * cell,
-        pad + (hr + 0.5 + dr * (steps + 1.2)) * cell
-      ];
-      return { centers, exitPt };
-    }
+      const tipPt = {
+        x: last.x + dc * cell * 0.42,
+        y: last.y + dr * cell * 0.42
+      };
+      const exitPt = {
+        x: last.x + dc * cell * (size + 3),
+        y: last.y + dr * cell * (size + 3)
+      };
 
-    function centersToSvgD(centers, cell) {
-      if (!centers.length) return "";
-      if (centers.length === 1) return `M ${centers[0][0]} ${centers[0][1]}`;
-      let d = `M ${centers[0][0]} ${centers[0][1]}`;
-      const r = Math.min(4.2, cell * 0.2);
-      for (let i = 1; i < centers.length - 1; i++) {
-        const [px, py] = centers[i - 1];
-        const [cx, cy] = centers[i];
-        const [nx, ny] = centers[i + 1];
-        const dx1 = Math.sign(px - cx), dy1 = Math.sign(py - cy);
-        const dx2 = Math.sign(nx - cx), dy2 = Math.sign(ny - cy);
-        d += ` L ${cx + dx1 * r} ${cy + dy1 * r} Q ${cx} ${cy} ${cx + dx2 * r} ${cy + dy2 * r}`;
+      const fullPts = [...bodyPts, tipPt, exitPt];
+      const cumLen = [0];
+      for (let i = 1; i < fullPts.length; i++) {
+        const seg = Math.hypot(fullPts[i].x - fullPts[i - 1].x, fullPts[i].y - fullPts[i - 1].y);
+        cumLen.push(cumLen[i - 1] + seg);
       }
-      const [lx, ly] = centers[centers.length - 1];
-      d += ` L ${lx} ${ly}`;
-      return d;
+
+      const bodyLen = cumLen[bodyPts.length - 1];
+      const tipDist = cumLen[bodyPts.length];
+      const totalLen = cumLen[cumLen.length - 1];
+
+      function sampleAt(dist) {
+        const d = Math.max(0, Math.min(totalLen, dist));
+        for (let i = 1; i < fullPts.length; i++) {
+          if (d <= cumLen[i]) {
+            const span = Math.max(0.0001, cumLen[i] - cumLen[i - 1]);
+            const t = (d - cumLen[i - 1]) / span;
+            return {
+              x: fullPts[i - 1].x + (fullPts[i].x - fullPts[i - 1].x) * t,
+              y: fullPts[i - 1].y + (fullPts[i].y - fullPts[i - 1].y) * t
+            };
+          }
+        }
+        return fullPts[fullPts.length - 1];
+      }
+
+      function slicePolyline(startDist, endDist) {
+        const s = Math.max(0, Math.min(totalLen, startDist));
+        const e = Math.max(s, Math.min(totalLen, endDist));
+        const out = [sampleAt(s)];
+        for (let i = 1; i < fullPts.length - 1; i++) {
+          if (cumLen[i] > s && cumLen[i] < e) out.push(fullPts[i]);
+        }
+        out.push(sampleAt(e));
+        return out;
+      }
+
+      function ptsToPath(arr) {
+        if (!arr.length) return "";
+        if (arr.length === 1) return `M ${arr[0].x} ${arr[0].y}`;
+        let d = `M ${arr[0].x} ${arr[0].y}`;
+        const r = Math.min(4.2, cell * 0.2);
+        for (let i = 1; i < arr.length - 1; i++) {
+          const p = arr[i - 1], c = arr[i], n = arr[i + 1];
+          const v1x = p.x - c.x, v1y = p.y - c.y;
+          const v2x = n.x - c.x, v2y = n.y - c.y;
+          const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+          if (l1 > 0.001 && l2 > 0.001) {
+            const k = Math.min(r, l1 * 0.45, l2 * 0.45);
+            d += ` L ${c.x + (v1x / l1) * k} ${c.y + (v1y / l1) * k} Q ${c.x} ${c.y} ${c.x + (v2x / l2) * k} ${c.y + (v2y / l2) * k}`;
+          } else {
+            d += ` L ${c.x} ${c.y}`;
+          }
+        }
+        const lastP = arr[arr.length - 1];
+        d += ` L ${lastP.x} ${lastP.y}`;
+        return d;
+      }
+
+      function tangentAt(dist) {
+        const p1 = sampleAt(Math.max(0, dist - 3));
+        const p2 = sampleAt(dist);
+        const angle = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
+        return { x: p2.x, y: p2.y, angle };
+      }
+
+      return { bodyLen, tipDist, totalLen, sampleAt, slicePolyline, ptsToPath, tangentAt };
     }
 
     function renderShapeOptions() {
       const current = genShape.value || "square";
-      genShape.innerHTML = shapes.map((s) =>
-        `<option value="${s.slug}">${s.name}</option>`
-      ).join("");
+      genShape.innerHTML = shapes.map((s) => `<option value="${s.slug}">${s.name}</option>`).join("");
       if (shapes.some((s) => s.slug === current)) genShape.value = current;
     }
 
@@ -599,20 +646,53 @@
 
     function updatePlayHud(lvl) {
       if (!lvl) {
-        playStats.textContent = "Left: 0 | Wrong: 0";
+        playStats.textContent = "Left: 0 | Locked Red: 0 | Wrong: 0";
         return;
       }
       const total = (lvl.arrows || []).length;
       const left = Math.max(0, total - escapedIds.size);
-      playStats.textContent = `Left: ${left} | Wrong: ${wrongTouchCount}`;
+      playStats.textContent = `Left: ${left} | Locked Red: ${lockedRedIds.size} | Wrong: ${wrongTouchCount}`;
+    }
+
+    function renderArrowNodes(lvl, arrow, track, headDist, tailDist, outerW, innerW, headSize) {
+      const grp = mazeSvg.querySelector(`[data-arrow-id="${arrow.id}"]`);
+      if (!grp) return;
+
+      const isLockedRed = lockedRedIds.has(arrow.id);
+      const coreColor = isLockedRed
+        ? "#ef4444"
+        : (arrowColorMode === "black" ? "#cbd5e1" : (arrow.color || "#93c5fd"));
+      const casingColor = isLockedRed ? "#7f1d1d" : (arrowColorMode === "black" ? "#020617" : "#0f172a");
+
+      const segPts = track.slicePolyline(tailDist, headDist);
+      const d = track.ptsToPath(segPts);
+      const tip = track.tangentAt(headDist);
+
+      const outer = grp.querySelector(".track-outer");
+      const inner = grp.querySelector(".track-inner");
+      const head = grp.querySelector(".track-head");
+
+      outer.setAttribute("d", d);
+      outer.setAttribute("stroke", casingColor);
+      outer.setAttribute("stroke-width", outerW);
+
+      inner.setAttribute("d", d);
+      inner.setAttribute("stroke", coreColor);
+      inner.setAttribute("stroke-width", innerW);
+
+      head.setAttribute("points", `${headSize},0 ${-headSize * 0.72},${-headSize * 0.68} ${-headSize * 0.72},${headSize * 0.68}`);
+      head.setAttribute("fill", coreColor);
+      head.setAttribute("stroke", casingColor);
+      head.setAttribute("stroke-width", "1.1");
+      head.setAttribute("transform", `translate(${tip.x},${tip.y}) rotate(${tip.angle})`);
     }
 
     function renderPlayablePreview(lvl, resetState = true) {
       activePreviewLevel = lvl;
       if (resetState) {
         escapedIds = new Set();
-        animatingIds = new Set();
-        wrongIds = new Set();
+        escapingIds = new Set();
+        lockedRedIds = new Set();
         wrongTouchCount = 0;
       }
 
@@ -628,8 +708,9 @@
       const paths = Array.isArray(lvl.arrows) ? lvl.arrows : [];
       const pad = 26;
       const cell = (480 - pad * 2) / size;
-      const outerW = Math.max(5, Math.min(10.5, cell * 0.4));
-      const innerW = Math.max(2.2, outerW * 0.42);
+      const outerW = Math.max(5.5, Math.min(10.5, cell * 0.42));
+      const innerW = Math.max(2.2, outerW * 0.44);
+      const headSize = Math.max(4.5, Math.min(8.2, cell * 0.34));
 
       previewLabel.textContent = `Level ${lvl.level_number} • ${lvl.difficulty.replace("_", " ").toUpperCase()} • ${(lvl.shape || "square").toUpperCase()}`;
       updatePlayHud(lvl);
@@ -640,97 +721,90 @@
           if (!mask.has(`${r},${c}`)) continue;
           const cx = pad + (c + 0.5) * cell;
           const cy = pad + (r + 0.5) * cell;
-          parts.push(`<circle cx="${cx}" cy="${cy}" r="1.45" fill="#334155" opacity="0.65" />`);
+          parts.push(`<circle cx="${cx}" cy="${cy}" r="1.4" fill="#334155" opacity="0.65" />`);
         }
       }
 
-      paths.forEach((p, idx) => {
+      paths.forEach((p) => {
         if (!Array.isArray(p.points) || !p.points.length) return;
-        const isEscaped = escapedIds.has(p.id);
-        const isWrong = wrongIds.has(p.id);
-        const coreColor = isWrong
-          ? "#ef4444"
-          : (arrowColorMode === "black" ? "#cbd5e1" : (p.color || arrowPalette[idx % arrowPalette.length]));
-        const casingColor = isWrong ? "#7f1d1d" : (arrowColorMode === "black" ? "#020617" : "#0f172a");
-
-        const { centers } = buildTrackPoints(p.points, p.exitDir || "right", size, cell, pad);
-        const d = centersToSvgD(centers, cell);
-        const [hr, hc] = p.points[p.points.length - 1];
-        const [dr, dc] = DELTAS[p.exitDir || "right"];
-        const hx = pad + (hc + 0.5 + dc * 0.25) * cell;
-        const hy = pad + (hr + 0.5 + dr * 0.25) * cell;
-        const angle = (Math.atan2(dr, dc) * 180) / Math.PI;
-        const headSize = Math.max(4.5, Math.min(8.5, cell * 0.36));
-
         parts.push(`
-          <g class="arrow-group ${isEscaped ? "escaped-done" : ""}" data-arrow-id="${p.id}">
-            <path class="track-outer" d="${d}" fill="none" stroke="${casingColor}" stroke-width="${outerW}" stroke-linecap="round" stroke-linejoin="round" />
-            <path class="track-inner" d="${d}" fill="none" stroke="${coreColor}" stroke-width="${innerW}" stroke-linecap="round" stroke-linejoin="round" />
-            <polygon class="track-head" points="${headSize},0 ${-headSize * 0.6},${-headSize * 0.72} ${-headSize * 0.6},${headSize * 0.72}"
-              fill="${coreColor}" stroke="${casingColor}" stroke-width="1.2"
-              transform="translate(${hx},${hy}) rotate(${angle})" />
+          <g class="arrow-group ${escapedIds.has(p.id) ? "escaped-done" : ""}" data-arrow-id="${p.id}">
+            <path class="track-outer" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="track-inner" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <polygon class="track-head" />
           </g>
         `);
       });
 
       mazeSvg.innerHTML = parts.join("");
+
+      paths.forEach((p) => {
+        if (!Array.isArray(p.points) || !p.points.length || escapedIds.has(p.id)) return;
+        const track = buildTrackPolyline(p.points, p.exitDir || "right", size, cell, pad);
+        renderArrowNodes(lvl, p, track, track.tipDist, 0, outerW, innerW, headSize);
+      });
     }
 
-    function animateTrainEscape(lvl, arrow) {
-      const grp = mazeSvg.querySelector(`[data-arrow-id="${arrow.id}"]`);
-      if (!grp) return;
-      animatingIds.add(arrow.id);
+    function resolveRedChainEscapes(lvl) {
+      if (!lvl) return;
+      const candidates = (lvl.arrows || []).filter(
+        (a) => lockedRedIds.has(a.id) && !escapedIds.has(a.id) && !escapingIds.has(a.id) && isPathClearToExit(lvl, a)
+      );
+      candidates.forEach((arrow, idx) => {
+        setTimeout(() => {
+          if (!escapedIds.has(arrow.id) && !escapingIds.has(arrow.id) && isPathClearToExit(lvl, arrow)) {
+            startTrainEscape(lvl, arrow);
+          }
+        }, idx * 140);
+      });
+    }
+
+    function startTrainEscape(lvl, arrow) {
+      if (escapedIds.has(arrow.id) || escapingIds.has(arrow.id)) return;
+      escapingIds.add(arrow.id);
 
       const size = lvl.grid_rows || 12;
       const pad = 26;
       const cell = (480 - pad * 2) / size;
-      const { centers, exitPt } = buildTrackPoints(arrow.points, arrow.exitDir || "right", size, cell, pad);
-      const fullCenters = [...centers, exitPt];
-      const fullD = centersToSvgD(fullCenters, cell);
+      const outerW = Math.max(5.5, Math.min(10.5, cell * 0.42));
+      const innerW = Math.max(2.2, outerW * 0.44);
+      const headSize = Math.max(4.5, Math.min(8.2, cell * 0.34));
 
-      const outer = grp.querySelector(".track-outer");
-      const inner = grp.querySelector(".track-inner");
-      const head = grp.querySelector(".track-head");
-      outer.setAttribute("d", fullD);
-      inner.setAttribute("d", fullD);
+      const track = buildTrackPolyline(arrow.points, arrow.exitDir || "right", size, cell, pad);
+      const startHead = track.tipDist;
+      const endHead = track.totalLen;
+      const slideSpan = endHead - startHead;
+      const duration = Math.max(260, Math.min(540, slideSpan * 1.1));
+      const t0 = performance.now();
 
-      const totalLen = Math.max(10, inner.getTotalLength());
-      const segLen = Math.max(12, totalLen * 0.55);
-      outer.style.strokeDasharray = `${segLen} ${totalLen * 2}`;
-      inner.style.strokeDasharray = `${segLen} ${totalLen * 2}`;
-
-      const start = performance.now();
-      const duration = 360;
-
-      function step(now) {
-        const t = Math.min(1, (now - start) / duration);
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / duration);
         const eased = t * t * (3 - 2 * t);
-        const headDist = totalLen * (0.55 + eased * 0.65);
-        const tailDist = Math.max(0, headDist - segLen);
+        const headDist = startHead + slideSpan * eased;
+        const tailDist = Math.max(0, headDist - track.bodyLen);
 
-        outer.style.strokeDashoffset = String(totalLen * 2 - tailDist);
-        inner.style.strokeDashoffset = String(totalLen * 2 - tailDist);
-
-        const pt = inner.getPointAtLength(Math.min(totalLen, headDist));
-        const prev = inner.getPointAtLength(Math.max(0, headDist - 6));
-        const angle = (Math.atan2(pt.y - prev.y, pt.x - prev.x) * 180) / Math.PI;
-        head.setAttribute("transform", `translate(${pt.x},${pt.y}) rotate(${angle})`);
-        grp.style.opacity = String(t > 0.85 ? Math.max(0, (1 - t) / 0.15) : 1);
+        renderArrowNodes(lvl, arrow, track, headDist, tailDist, outerW, innerW, headSize);
 
         if (t < 1) {
-          requestAnimationFrame(step);
+          requestAnimationFrame(frame);
         } else {
-          animatingIds.delete(arrow.id);
+          escapingIds.delete(arrow.id);
+          lockedRedIds.delete(arrow.id);
           escapedIds.add(arrow.id);
-          grp.classList.add("escaped-done");
+
+          const grp = mazeSvg.querySelector(`[data-arrow-id="${arrow.id}"]`);
+          if (grp) grp.classList.add("escaped-done");
           updatePlayHud(lvl);
+
           if (escapedIds.size === (lvl.arrows || []).length) {
             statusEl.textContent = `Level ${lvl.level_number} cleared!`;
+          } else {
+            resolveRedChainEscapes(lvl);
           }
         }
       }
 
-      requestAnimationFrame(step);
+      requestAnimationFrame(frame);
     }
 
     function renderLevelsList() {
@@ -808,31 +882,32 @@
       const grp = e.target.closest("[data-arrow-id]");
       if (!grp || !activePreviewLevel) return;
       const arrowId = grp.dataset.arrowId;
-      if (escapedIds.has(arrowId) || animatingIds.has(arrowId)) return;
+      if (escapedIds.has(arrowId) || escapingIds.has(arrowId)) return;
 
       const arrow = (activePreviewLevel.arrows || []).find((a) => a.id === arrowId);
       if (!arrow) return;
 
       if (isPathClearToExit(activePreviewLevel, arrow)) {
-        wrongIds.delete(arrowId);
-        animateTrainEscape(activePreviewLevel, arrow);
+        startTrainEscape(activePreviewLevel, arrow);
       } else {
         wrongTouchCount += 1;
-        wrongIds.add(arrowId);
+        lockedRedIds.add(arrowId);
         renderPlayablePreview(activePreviewLevel, false);
+
         const target = mazeSvg.querySelector(`[data-arrow-id="${arrowId}"]`);
         if (target) {
           target.animate(
             [
               { transform: "translate(0,0)" },
-              { transform: "translate(-4px,0)" },
-              { transform: "translate(4px,0)" },
+              { transform: "translate(-5px,0)" },
+              { transform: "translate(5px,0)" },
+              { transform: "translate(-3px,0)" },
               { transform: "translate(0,0)" }
             ],
-            { duration: 240 }
+            { duration: 260 }
           );
         }
-        statusEl.textContent = `Blocked arrow! Wrong touches: ${wrongTouchCount}`;
+        statusEl.textContent = `Blocked arrow! Locked red until path clears. Wrong: ${wrongTouchCount}`;
       }
     });
 
@@ -954,7 +1029,7 @@
           .upsert({
             id: 1,
             arrow_color_mode: arrowColorMode,
-            arrow_palette: arrowPalette,
+                        arrow_palette: arrowPalette,
             updated_at: new Date().toISOString()
           }, { onConflict: "id" });
         if (cfgError) throw cfgError;
