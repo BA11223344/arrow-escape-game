@@ -1,1082 +1,594 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Levels Settings</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 16px;
-    }
-    .wrap {
-      max-width: 1040px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .top-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    h1 { margin: 0; font-size: 20px; }
-    .status { font-size: 12.5px; color: #94a3b8; margin-top: 3px; }
-    .btn {
-      background: #334155;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 9px;
-      padding: 9px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn-primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
-    .btn-danger { background: #991b1b; border-color: #dc2626; color: #fff; }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .card-title { font-size: 15px; font-weight: 700; margin: 0; }
-    .card-desc { font-size: 12.5px; color: #94a3b8; line-height: 1.4; margin: 0; }
-    .mode-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .mode-btn {
-      background: #0f172a;
-      color: #cbd5e1;
-      border: 1px solid #475569;
-      border-radius: 9px;
-      padding: 9px 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .mode-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
-    .palette-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .swatch {
-      width: 22px; height: 22px; border-radius: 50%;
-      border: 2px solid #0f172a; box-shadow: 0 0 0 1px #64748b;
-    }
-    .gen-grid {
-      display: grid;
-      grid-template-columns: 0.75fr 1.05fr 1.15fr auto;
-      gap: 10px;
-      align-items: end;
-    }
-    .shape-mode-bar {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .shape-mode-bar input[type="text"] {
-      flex: 1;
-      min-width: 170px;
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 13px;
-    }
-    label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 5px; }
-    input[type="number"], select {
-      width: 100%; background: #0f172a; color: #f8fafc;
-      border: 1px solid #475569; border-radius: 8px; padding: 9px 10px; font-size: 13.5px;
-    }
-    .preview-box {
-      background: #141824;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    .preview-hud {
-      width: 100%;
-      max-width: 480px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 12.5px;
-      color: #cbd5e1;
-    }
-    .hud-actions { display: flex; gap: 8px; align-items: center; }
-    .maze-svg {
-      width: 100%;
-      max-width: 480px;
-      aspect-ratio: 1 / 1;
-      display: block;
-      background: #141824;
-      border-radius: 12px;
-      touch-action: manipulation;
-    }
-    .arrow-group { cursor: pointer; }
-    .arrow-group.escaped-done { display: none; }
-    .levels-list {
-      display: flex; flex-direction: column; gap: 10px;
-      max-height: 440px; overflow-y: auto; padding-right: 4px;
-    }
-    .level-item {
-      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
-      padding: 11px 13px; display: flex; align-items: center;
-      justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
-    .level-meta { display: flex; flex-direction: column; gap: 3px; }
-    .level-title { font-size: 14px; font-weight: 700; }
-    .level-sub { font-size: 12px; color: #94a3b8; }
-    .level-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .level-controls select { width: 140px; padding: 7px 8px; font-size: 12.5px; }
-    .bottom-save { display: flex; justify-content: flex-end; gap: 10px; padding-bottom: 16px; }
-    .save-btn {
-      background: #2563eb; color: #fff; border: none; border-radius: 10px;
-      padding: 12px 24px; font-size: 14px; font-weight: 700; cursor: pointer;
-    }
-    .save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #475569;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: all 180ms ease;
-      z-index: 999;
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast.error { background: #7f1d1d; border-color: #ef4444; color: #fff; }
-    @media (max-width: 860px) {
-      .grid-2, .gen-grid { grid-template-columns: 1fr; }
-      .save-btn, .btn { width: 100%; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Levels Settings | Arrow Escape Admin</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--text:#e2e8f0;--mute:#94a3b8;--accent:#60a5fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif;padding:16px}
+header,main{max-width:1180px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+button,select,input{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+button.primary,button.on{background:#2563eb;border-color:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=color]{width:38px;height:32px;padding:2px}
+input[type=number]{width:80px}
+.item{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.item .info{flex:1;min-width:170px}
+.badge{font-size:12px;border-radius:99px;padding:2px 8px;color:#0f172a;font-weight:600}
+.easy{background:#34d399}.medium{background:#fbbf24}.hard{background:#fb923c}.intense_hard{background:#fb7185}
+canvas{width:100%;aspect-ratio:1;display:block;background:#f8fafc;border-radius:12px;touch-action:manipulation}
+#status{color:var(--mute)}
+.board{position:relative}[hidden]{display:none!important}
+#time{font-size:22px;font-variant-numeric:tabular-nums}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:#0f172ae0;border-radius:12px}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:#ef444422;box-shadow:inset 0 0 90px 30px #ef4444;z-index:9}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top-row">
-      <div>
-        <h1>Levels Settings</h1>
-        <div class="status" id="statusText">Loading shapes, levels &amp; arrow color config...</div>
-      </div>
-      <button type="button" class="btn" id="resetCurveBtn">Reset Default Curve</button>
+<header>
+  <div><h1>Levels Settings</h1><div id="status" role="status">Loading…</div></div>
+  <button id="save" class="primary" disabled>Save Changes</button>
+</header>
+<main>
+<div>
+  <section>
+    <h2>Game rules</h2>
+    <div class="row"><label>Time limit (seconds) <input id="limit" type="number" min="1" step="1" value="100" style="width:130px"></label>
+    <label>Red chain count <input id="chain" type="number" min="1" max="4" step="1" value="3"></label></div>
+  </section>
+  <section>
+    <h2>Arrow color</h2>
+    <div class="row"><button id="mBlack">Full Black</button><button id="mMulti">Multiple Colors</button></div>
+    <div class="row" id="swatches"></div>
+  </section>
+  <section>
+    <h2>Shape</h2>
+    <div class="row"><button id="tExist" class="on">Existing Shape</button><button id="tNew">Add New Shape</button></div>
+    <div class="row" id="existBox"><select id="shape" aria-label="Shape"></select></div>
+    <div class="row" id="newBox" hidden><input id="newName" placeholder="Shape name" maxlength="40"><button id="addShape">Add</button></div>
+  </section>
+  <section>
+    <h2>Auto-generate level</h2>
+    <div class="row">
+      <label>Level # <input id="num" type="number" min="1" step="1" value="1"></label>
+      <select id="diff" aria-label="Difficulty"></select>
+      <button id="gen" class="primary">Generate</button>
     </div>
+  </section>
+  <section>
+    <div class="row"><h2 style="flex:1;margin:0">Created levels</h2><button id="reset">Reset Default Curve</button></div>
+    <div id="list"></div>
+  </section>
+</div>
+<section>
+  <div class="row"><h2 id="pTitle" style="flex:1;margin:0">Preview</h2><b id="time" aria-label="Seconds left"></b></div>
+  <div class="row"><span id="hud" style="flex:1" aria-live="polite">Press Play on a level.</span><button id="replay">Replay</button></div>
+  <div class="board"><canvas id="cv"></canvas><div id="over" hidden role="dialog" aria-label="Game Over"><h2>Game Over</h2><div id="why"></div><button id="ad" class="primary">Watch Ad (+1 Chance)</button><button id="restart">Restart</button></div></div>
+</section>
+</main>
+<div id="flash"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const URL_ = 'https://fkcetlwiaqenpyoyrluu.supabase.co';
+const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc';
+let db = null;
+const $ = id => document.getElementById(id);
+const DIFF = {easy:['Easy',8,10], medium:['Medium',14,17], hard:['Hard',20,25], intense_hard:['Intense Hard',35,40]};
+const BUILTIN = ['Square','Circle','Heart','Diamond','Star','Triangle','Hexagon','Cross','Arrow','Crown'];
+const DIRS = {up:[-1,0], down:[1,0], left:[0,-1], right:[0,1]};
+const state = {mode:'multi', palette:['#60a5fa','#facc15','#34d399','#93c5fd','#a3e635'], chain:3, limit:100, shapes:[], levels:new Map(), deleted:new Set()};
 
-    <section class="grid-2">
-      <div class="card">
-        <h2 class="card-title">Arrow Color Control</h2>
-        <p class="card-desc">Full Black for crisp casing or Multiple Colors for cohesive palette.</p>
-        <div class="mode-row" id="colorModeRow">
-          <button type="button" class="mode-btn active" data-mode="black">Full Black</button>
-          <button type="button" class="mode-btn" data-mode="multi">Multiple Colors</button>
-        </div>
-        <div class="palette-row" id="palettePreview"></div>
-      </div>
+const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
+const curve = n => n<=8 ? ['easy','medium','hard','intense_hard'][Math.floor((n-1)/2)] : ['medium','hard','intense_hard'][(n-9)%3];
+const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const status = t => $('status').textContent = t;
 
-      <div class="card">
-        <h2 class="card-title">Auto-Generate Level (Shape + Difficulty)</h2>
-        <p class="card-desc">Limits: Easy 8–10, Medium 14–17, Hard 20–25, Intense Hard 35–40 arrows.</p>
-        <div class="gen-grid">
-          <div>
-            <label for="genLevelNum">Level #</label>
-            <input type="number" id="genLevelNum" min="1" max="500" value="1" />
-          </div>
-          <div>
-            <label for="genDifficulty">Difficulty</label>
-            <select id="genDifficulty">
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
-              <option value="intense_hard">Intense Hard</option>
-            </select>
-          </div>
-          <div>
-            <label for="genShape">Choose Shape</label>
-            <select id="genShape"></select>
-          </div>
-          <button type="button" class="btn btn-primary" id="autoGenBtn">Generate</button>
-        </div>
+/* ---------- Shape masks ---------- */
+function inPoly(x,y,p){
+  let inside=false;
+  for(let i=0,j=p.length-1;i<p.length;j=i++){
+    const [a,b]=p[i],[c,d]=p[j];
+    if((b>y)!==(d>y) && x<(c-a)*(y-b)/(d-b)+a) inside=!inside;
+  }
+  return inside;
+}
+const STAR = Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?.55:1.12;return [r*Math.cos(a),r*Math.sin(a)+.08];});
+const poly = p => (x,y) => inPoly(x,y,p);
+const SHAPES = {
+  square:()=>true,
+  circle:(x,y)=>x*x+y*y<=1.05,
+  heart:(x,y)=>{const X=x*1.18,Y=-y*1.15+.12;return (X*X+Y*Y-1)**3-X*X*Y*Y*Y<=0;},
+  diamond:(x,y)=>Math.abs(x)+Math.abs(y)<=1.08,
+  star:poly(STAR),
+  triangle:poly([[0,-1.08],[1.08,1],[-1.08,1]]),
+  hexagon:poly([[-.52,-1],[.52,-1],[1.06,0],[.52,1],[-.52,1],[-1.06,0]]),
+  cross:(x,y)=>Math.abs(x)<.4||Math.abs(y)<.4,
+  arrow:poly([[0,-1.08],[1.08,.05],[.5,.05],[.5,1],[-.5,1],[-.5,.05],[-1.08,.05]]),
+  crown:poly([[-1,-.85],[-.45,-.2],[0,-1],[.45,-.2],[1,-.85],[.92,1],[-.92,1]])
+};
+const KEYWORDS = [['heart',/heart|love/],['circle',/circle|round|ring|ball|moon|sun|oval/],['diamond',/diamond|gem|rhomb|jewel/],['star',/star/],['triangle',/tri|pyramid|mountain/],['hexagon',/hex|honey/],['cross',/cross|plus/],['arrow',/arrow|pointer/],['crown',/crown|king|queen/]];
+function shapeFn(name){
+  const s=String(name).toLowerCase();
+  if(SHAPES[s]) return SHAPES[s];
+  const hit=KEYWORDS.find(k=>k[1].test(s));
+  return SHAPES[hit?hit[0]:'square'];
+}
+function neighbors(id,set,rows,cols){
+  const r=Math.floor(id/cols),c=id%cols,out=[];
+  if(r>0&&set.has(id-cols))out.push(id-cols);
+  if(r<rows-1&&set.has(id+cols))out.push(id+cols);
+  if(c>0&&set.has(id-1))out.push(id-1);
+  if(c<cols-1&&set.has(id+1))out.push(id+1);
+  return out;
+}
+/* Returns the largest connected region of the shape. */
+function maskFor(shape,rows,cols){
+  const fn=shapeFn(shape),all=new Set();
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)
+    if(fn((c+.5)/cols*2-1,(r+.5)/rows*2-1)) all.add(r*cols+c);
+  let best=new Set();const seen=new Set();
+  for(const start of all){
+    if(seen.has(start))continue;
+    const part=[start];seen.add(start);
+    for(let i=0;i<part.length;i++)for(const q of neighbors(part[i],all,rows,cols))
+      if(!seen.has(q)){seen.add(q);part.push(q);}
+    if(part.length>best.size)best=new Set(part);
+  }
+  return best;
+}
 
-        <div class="shape-mode-bar">
-          <button type="button" class="mode-btn active" id="modeExistingBtn">Existing Shape</button>
-          <button type="button" class="mode-btn" id="modeNewBtn">Add New Shape</button>
-          <input type="text" id="newShapeInput" placeholder="e.g. Crescent, Spade, Cloud..." style="display:none;" />
-          <button type="button" class="btn btn-primary" id="addShapeBtn" style="display:none;">Add</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title">Gameplay Preview (Train Slide + Red-Lock Chain Escape)</h2>
-      <div class="preview-box">
-        <div class="preview-hud">
-          <span id="previewLabel">Generate or select a level to play-test.</span>
-          <div class="hud-actions">
-            <span id="playStats">Left: 0 | Locked Red: 0 | Wrong: 0</span>
-            <button type="button" class="btn" id="replayBtn">Replay</button>
-          </div>
-        </div>
-        <svg class="maze-svg" id="mazeSvg" viewBox="0 0 480 480" aria-label="Gameplay Preview"></svg>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title">Created Levels</h2>
-      <p class="card-desc">Default curve: 1–2 Easy, 3–4 Medium, 5–6 Hard, 7–8 Intense Hard, then Medium → Hard → Intense Hard loop.</p>
-      <div class="levels-list" id="levelsList"></div>
-    </section>
-
-    <div class="bottom-save">
-      <button type="button" class="save-btn" id="saveBtn">Save Changes</button>
-    </div>
-  </div>
-
-  <div class="toast" id="toastBox"></div>
-  <script>
-    const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    const BUILTIN_SHAPES = [
-      { name: "Square", slug: "square" },
-      { name: "Circle", slug: "circle" },
-      { name: "Heart", slug: "heart" },
-      { name: "Diamond", slug: "diamond" },
-      { name: "Star", slug: "star" },
-      { name: "Triangle", slug: "triangle" },
-      { name: "Hexagon", slug: "hexagon" },
-      { name: "Cross", slug: "cross" },
-      { name: "Arrow", slug: "arrow" },
-      { name: "Crown", slug: "crown" }
-    ];
-
-    const DEFAULT_PALETTE = ["#93c5fd", "#60a5fa", "#f59e0b", "#fb7185", "#34d399"];
-    const DELTAS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
-
-    const DIFF_RULES = {
-      easy: { min: 8, max: 10, grid: 10, minLen: 4, maxLen: 7, turnBias: 0.55 },
-      medium: { min: 14, max: 17, grid: 12, minLen: 5, maxLen: 10, turnBias: 0.68 },
-      hard: { min: 20, max: 25, grid: 14, minLen: 6, maxLen: 14, turnBias: 0.76 },
-      intense_hard: { min: 35, max: 40, grid: 17, minLen: 7, maxLen: 18, turnBias: 0.84 }
-    };
-
-    const statusEl = document.getElementById("statusText");
-    const colorModeRow = document.getElementById("colorModeRow");
-    const palettePreview = document.getElementById("palettePreview");
-    const genLevelNum = document.getElementById("genLevelNum");
-    const genDifficulty = document.getElementById("genDifficulty");
-    const genShape = document.getElementById("genShape");
-    const modeExistingBtn = document.getElementById("modeExistingBtn");
-    const modeNewBtn = document.getElementById("modeNewBtn");
-    const newShapeInput = document.getElementById("newShapeInput");
-    const addShapeBtn = document.getElementById("addShapeBtn");
-    const autoGenBtn = document.getElementById("autoGenBtn");
-    const resetCurveBtn = document.getElementById("resetCurveBtn");
-    const previewLabel = document.getElementById("previewLabel");
-    const playStats = document.getElementById("playStats");
-    const replayBtn = document.getElementById("replayBtn");
-    const mazeSvg = document.getElementById("mazeSvg");
-    const levelsList = document.getElementById("levelsList");
-    const saveBtn = document.getElementById("saveBtn");
-    const toastBox = document.getElementById("toastBox");
-
-    let shapes = [...BUILTIN_SHAPES];
-    let arrowColorMode = "black";
-    let arrowPalette = [...DEFAULT_PALETTE];
-    let levels = [];
-    let deletedLevelNums = new Set();
-
-    let activePreviewLevel = null;
-    let escapedIds = new Set();
-    let escapingIds = new Set();
-    let lockedRedIds = new Set();
-    let wrongTouchCount = 0;
-    let toastTimer = null;
-
-    function showToast(msg, isError = false) {
-      toastBox.textContent = msg;
-      toastBox.className = "toast show" + (isError ? " error" : "");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toastBox.className = "toast"; }, 2600);
-    }
-
-    function slugifyShape(name) {
-      return String(name || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
-    }
-
-    function resolveShapeMaskType(slug) {
-      const s = String(slug || "square").toLowerCase();
-      if (s.includes("heart")) return "heart";
-      if (s.includes("circle") || s.includes("moon") || s.includes("cloud") || s.includes("oval")) return "circle";
-      if (s.includes("diamond") || s.includes("rhombus")) return "diamond";
-      if (s.includes("star") || s.includes("spark")) return "star";
-      if (s.includes("triangle") || s.includes("pyramid")) return "triangle";
-      if (s.includes("hex") || s.includes("oct")) return "hexagon";
-      if (s.includes("cross") || s.includes("plus")) return "cross";
-      if (s.includes("arrow") || s.includes("pointer")) return "arrow";
-      if (s.includes("crown") || s.includes("tiara")) return "crown";
-      return "square";
-    }
-
-    function isInsideShape(slug, r, c, size) {
-      const type = resolveShapeMaskType(slug);
-      const x = (c / (size - 1)) * 2 - 1;
-      const y = (r / (size - 1)) * 2 - 1;
-
-      if (type === "circle") return x * x + y * y <= 1.02;
-      if (type === "diamond") return Math.abs(x) + Math.abs(y) <= 1.06;
-      if (type === "triangle") return y <= 0.85 && Math.abs(x) <= (y + 1.05) * 0.56;
-      if (type === "hexagon") return Math.abs(y) <= 0.88 && Math.abs(x) * 0.86 + Math.abs(y) * 0.5 <= 0.96;
-      if (type === "cross") return Math.abs(x) <= 0.38 || Math.abs(y) <= 0.38;
-      if (type === "arrow") {
-        const shaft = Math.abs(x) <= 0.36 && y >= -0.25 && y <= 0.95;
-        const head = y < -0.25 && Math.abs(x) <= (y + 1.05) * 1.15;
-        return shaft || head;
+/* ---------- Generator ---------- */
+/* Cover the cells with k winding paths by merging adjacent path ends. */
+function partition(set,k,n){
+  const owner=new Map(),paths=new Set();
+  for(const id of set){const p=[id];owner.set(id,p);paths.add(p);}
+  const isEnd=(p,q)=>p[0]===q||p[p.length-1]===q;
+  while(paths.size>k){
+    const order=[...paths].map(p=>[p.length+Math.random()*2.5,p]).sort((a,b)=>a[0]-b[0]);
+    let merged=false;
+    for(const [,p] of order){
+      let best=null;
+      for(const end of [p[0],p[p.length-1]])for(const q of neighbors(end,set,n,n)){
+        const o=owner.get(q);
+        if(o===p||!isEnd(o,q))continue;
+        const score=o.length+Math.random()*3;
+        if(!best||score<best.score)best={end,q,o,score};
       }
-      if (type === "crown") {
-        const base = y >= 0.15 && y <= 0.88 && Math.abs(x) <= 0.96;
-        const spikes = y < 0.15 && (Math.abs(x) < 0.2 || Math.abs(Math.abs(x) - 0.72) < 0.22);
-        return base || spikes;
-      }
-      if (type === "star") {
-        const angle = Math.atan2(y, x);
-        const radius = Math.hypot(x, y);
-        const starR = 0.62 + 0.38 * Math.cos(5 * angle);
-        return radius <= starR;
-      }
-      if (type === "heart") {
-        const hy = -y * 1.12 + 0.32;
-        const f = Math.pow(x * x + hy * hy - 1, 3) - x * x * Math.pow(hy, 3);
-        return f <= 0.18;
-      }
-      return true;
+      if(!best)continue;
+      const a=p[p.length-1]===best.end?p:p.slice().reverse();
+      const b=best.o[0]===best.q?best.o:best.o.slice().reverse();
+      const m=a.concat(b);
+      paths.delete(p);paths.delete(best.o);paths.add(m);
+      m.forEach(id=>owner.set(id,m));
+      merged=true;break;
     }
-
-    function buildShapeMask(slug, size) {
-      const mask = new Set();
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (isInsideShape(slug, r, c, size)) mask.add(`${r},${c}`);
-        }
+    if(!merged)break;
+  }
+  /* Absorb stranded single cells by splitting a neighbouring path. */
+  for(const s of [...paths]){
+    if(s.length!==1||!paths.has(s))continue;
+    for(const q of neighbors(s[0],set,n,n)){
+      let p=owner.get(q);
+      if(p===s)continue;
+      let i=p.indexOf(q);
+      if(!(i>=1&&p.length-i-1>=2)){p=p.slice().reverse();i=p.length-1-i;}
+      if(!(i>=1&&p.length-i-1>=2))continue;
+      const a=p.slice(0,i+1).concat(s),b=p.slice(i+1);
+      paths.delete(owner.get(q));paths.delete(s);
+      for(const m of [a,b]){paths.add(m);m.forEach(id=>owner.set(id,m));}
+      break;
+    }
+  }
+  return [...paths].filter(p=>p.length>1);
+}
+/* Expand a polyline (all cells or corners only) into cell ids. */
+function cellsOf(points,n){
+  const out=[points[0][0]*n+points[0][1]];
+  for(let i=1;i<points.length;i++){
+    let [r,c]=points[i-1];const [tr,tc]=points[i];
+    while(r!==tr||c!==tc){r+=Math.sign(tr-r);c+=Math.sign(tc-c);out.push(r*n+c);}
+  }
+  return out;
+}
+function rayClear(head,dir,occ,rows,cols){
+  const [dr,dc]=DIRS[dir];
+  for(let r=head[0]+dr,c=head[1]+dc;r>=0&&r<rows&&c>=0&&c<cols;r+=dr,c+=dc)
+    if(occ.has(r*cols+c))return false;
+  return true;
+}
+function solvable(arrows,rows,cols){
+  const left=arrows.slice();
+  while(left.length){
+    const occ=new Set(left.flatMap(a=>cellsOf(a.points,cols)));
+    const i=left.findIndex(a=>rayClear(a.points[a.points.length-1],a.exitDir,occ,rows,cols));
+    if(i<0)return false;
+    left.splice(i,1);
+  }
+  return true;
+}
+/* Peel arrows off one by one, choosing which end is the head. Re-weave only the stuck cells. */
+function peel(paths,n){
+  let rem=paths.slice();const done=[];
+  const occ=new Set(rem.flat());
+  const rc=id=>[Math.floor(id/n),id%n];
+  for(let repairs=0;rem.length;){
+    let found=false;
+    for(const p of shuffle(rem.slice())){
+      for(const q of shuffle([p,p.slice().reverse()])){
+        const head=rc(q[q.length-1]),prev=rc(q[q.length-2]);
+        const dir=Object.keys(DIRS).find(d=>DIRS[d][0]===head[0]-prev[0]&&DIRS[d][1]===head[1]-prev[1]);
+        if(!rayClear(head,dir,occ,n,n))continue;
+        done.push({points:q.map(rc),exitDir:dir});
+        q.forEach(id=>occ.delete(id));
+        rem.splice(rem.indexOf(p),1);
+        found=true;break;
       }
-      return mask;
+      if(found)break;
     }
-
-    function getDefaultDifficultyForLevel(num) {
-      if (num <= 2) return "easy";
-      if (num <= 4) return "medium";
-      if (num <= 6) return "hard";
-      if (num <= 8) return "intense_hard";
-      return ["medium", "hard", "intense_hard"][(num - 9) % 3];
+    if(found)continue;
+    if(++repairs>80)return null;
+    const stuck=new Set(rem.flat()),next=partition(stuck,rem.length,n);
+    if(next.length===rem.length&&next.flat().length>=stuck.size-1){
+      rem=next;occ.clear();rem.flat().forEach(id=>occ.add(id));
     }
+  }
+  return done;
+}
+function generate(shape,difficulty){
+  const [,lo,hi]=DIFF[difficulty];
+  let n=6;
+  while(n<34&&maskFor(shape,n,n).size<(lo+hi)/2*6.5)n++;
+  const mask=maskFor(shape,n,n);
+  for(let t=0;t<400;t++){
+    const paths=partition(mask,lo+rnd(hi-lo+1),n);
+    if(paths.length<lo||paths.length>hi||paths.flat().length<mask.size*.92)continue;
+    const arrows=peel(paths,n);
+    if(!arrows||arrows.length<lo||arrows.length>hi)continue;
+    if(arrows.reduce((s,a)=>s+a.points.length,0)<mask.size*.92||!solvable(arrows,n,n))continue;
+    shuffle(arrows).forEach((a,i)=>{a.id=i+1;a.color=state.palette[i%state.palette.length];});
+    return {n,arrows};
+  }
+  return null;
+}
+function makeLevel(num,difficulty,shape){
+  const g=generate(shape,difficulty);
+  if(!g){alert(`Could not build a ${DIFF[difficulty][0]} "${shape}" board. Try again or pick another shape.`);return null;}
+  const old=state.levels.get(num);
+  const level={level_number:num,title:old?.title||`Level ${num}`,difficulty,shape,grid_rows:g.n,grid_cols:g.n,
+    max_wrong_touches:old?.max_wrong_touches??3,is_active:old?.is_active??true,
+    is_custom_difficulty:difficulty!==curve(num),arrows:g.arrows};
+  markSpecial(level);state.levels.set(num,level);state.deleted.delete(num);
+  return level;
+}
 
-    function getTargetCountForShape(slug, difficulty) {
-      const rule = DIFF_RULES[difficulty] || DIFF_RULES.easy;
-      const raw = rule.min + Math.floor(Math.random() * (rule.max - rule.min + 1));
-      const maskType = resolveShapeMaskType(slug);
-      if (maskType === "cross" || maskType === "arrow") return Math.max(rule.min, Math.min(rule.max, Math.round(raw * 0.78)));
-      if (maskType === "heart" || maskType === "star") return Math.max(rule.min, Math.min(rule.max, Math.round(raw * 0.86)));
-      return raw;
-    }
-
-    function isLaneClearToBoundary(occupied, localSet, mask, r, c, dir, size) {
-      const [dr, dc] = DELTAS[dir];
-      let nr = r + dr;
-      let nc = c + dc;
-      while (nr >= 0 && nr < size && nc >= 0 && nc < size) {
-        const key = `${nr},${nc}`;
-        if (!mask.has(key)) break;
-        if (occupied.has(key) && !localSet.has(key)) return false;
-        nr += dr;
-        nc += dc;
-      }
-      return true;
-    }
-
-    function generateMazeLevel(levelNum, difficulty, shapeSlug = "square") {
-      const rule = DIFF_RULES[difficulty] || DIFF_RULES.easy;
-      const size = rule.grid;
-      const mask = buildShapeMask(shapeSlug, size);
-      const maskCells = Array.from(mask).map((k) => k.split(",").map(Number));
-      const targetCount = Math.min(getTargetCountForShape(shapeSlug, difficulty), Math.max(4, Math.floor(maskCells.length * 0.55)));
-      const occupied = new Set();
-      const paths = [];
-
-      for (let i = 0; i < targetCount; i++) {
-        let built = null;
-        for (let attempt = 0; attempt < 140; attempt++) {
-          const [startR, startC] = maskCells[Math.floor(Math.random() * maskCells.length)];
-          const startKey = `${startR},${startC}`;
-          if (occupied.has(startKey)) continue;
-
-          const dirs = Object.keys(DELTAS).sort(() => Math.random() - 0.5);
-          let exitDir = null;
-          for (const d of dirs) {
-            if (isLaneClearToBoundary(occupied, new Set([startKey]), mask, startR, startC, d, size)) {
-              exitDir = d;
-              break;
-            }
-          }
-          if (!exitDir) continue;
-
-          const pts = [[startR, startC]];
-          const localSet = new Set([startKey]);
-          let curR = startR;
-          let curC = startC;
-          let prevDir = exitDir;
-          const targetLen = rule.minLen + Math.floor(Math.random() * (rule.maxLen - rule.minLen + 1));
-
-          for (let step = 1; step < targetLen; step++) {
-            const candidates = Object.keys(DELTAS)
-              .map((d) => {
-                const [dr, dc] = DELTAS[d];
-                return { d, nr: curR - dr, nc: curC - dc };
-              })
-              .filter(({ nr, nc }) => {
-                const key = `${nr},${nc}`;
-                return mask.has(key) && !occupied.has(key) && !localSet.has(key);
-              });
-            if (!candidates.length) break;
-
-            candidates.sort((a, b) => {
-              const aTurn = a.d !== prevDir ? 1 : 0;
-              const bTurn = b.d !== prevDir ? 1 : 0;
-              const aScore = (Math.random() < rule.turnBias ? aTurn : 1 - aTurn) + Math.random() * 0.3;
-              const bScore = (Math.random() < rule.turnBias ? bTurn : 1 - bTurn) + Math.random() * 0.3;
-              return bScore - aScore;
-            });
-
-            const pick = candidates[0];
-            pts.unshift([pick.nr, pick.nc]);
-            localSet.add(`${pick.nr},${pick.nc}`);
-            curR = pick.nr;
-            curC = pick.nc;
-            prevDir = pick.d;
-          }
-
-          if (pts.length >= 2) {
-            built = {
-              id: `p_${levelNum}_${i + 1}`,
-              points: pts,
-              exitDir,
-              color: arrowPalette[i % arrowPalette.length]
-            };
-            break;
-          }
-        }
-        if (built) {
-          built.points.forEach(([r, c]) => occupied.add(`${r},${c}`));
-          paths.push(built);
-        }
-      }
-
-      return {
-        level_number: levelNum,
-        title: `Level ${levelNum}`,
-        difficulty,
-        shape: shapeSlug,
-        grid_rows: size,
-        grid_cols: size,
-        max_wrong_touches: 3,
-        is_active: true,
-        is_custom_difficulty: true,
-        arrows: paths
-      };
-    }
-    function isPathClearToExit(lvl, arrow) {
-      const size = lvl.grid_rows || 12;
-      const mask = buildShapeMask(lvl.shape || "square", size);
-      const blocked = new Set();
-      (lvl.arrows || []).forEach((other) => {
-        if (other.id === arrow.id || escapedIds.has(other.id) || escapingIds.has(other.id)) return;
-        (other.points || []).forEach(([r, c]) => blocked.add(`${r},${c}`));
-      });
-
-      const [hr, hc] = arrow.points[arrow.points.length - 1];
-      const [dr, dc] = DELTAS[arrow.exitDir || "right"];
-      let nr = hr + dr;
-      let nc = hc + dc;
-      while (nr >= 0 && nr < size && nc >= 0 && nc < size) {
-        const key = `${nr},${nc}`;
-        if (!mask.has(key)) break;
-        if (blocked.has(key)) return false;
-        nr += dr;
-        nc += dc;
-      }
-      return true;
-    }
-
-    function buildTrackPolyline(pts, exitDir, size, cell, pad) {
-      const bodyPts = pts.map(([r, c]) => ({
-        x: pad + (c + 0.5) * cell,
-        y: pad + (r + 0.5) * cell
-      }));
-      const last = bodyPts[bodyPts.length - 1];
-      const [dr, dc] = DELTAS[exitDir || "right"];
-      const tipPt = {
-        x: last.x + dc * cell * 0.42,
-        y: last.y + dr * cell * 0.42
-      };
-      const exitPt = {
-        x: last.x + dc * cell * (size + 3),
-        y: last.y + dr * cell * (size + 3)
-      };
-
-      const fullPts = [...bodyPts, tipPt, exitPt];
-      const cumLen = [0];
-      for (let i = 1; i < fullPts.length; i++) {
-        const seg = Math.hypot(fullPts[i].x - fullPts[i - 1].x, fullPts[i].y - fullPts[i - 1].y);
-        cumLen.push(cumLen[i - 1] + seg);
-      }
-
-      const bodyLen = cumLen[bodyPts.length - 1];
-      const tipDist = cumLen[bodyPts.length];
-      const totalLen = cumLen[cumLen.length - 1];
-
-      function sampleAt(dist) {
-        const d = Math.max(0, Math.min(totalLen, dist));
-        for (let i = 1; i < fullPts.length; i++) {
-          if (d <= cumLen[i]) {
-            const span = Math.max(0.0001, cumLen[i] - cumLen[i - 1]);
-            const t = (d - cumLen[i - 1]) / span;
-            return {
-              x: fullPts[i - 1].x + (fullPts[i].x - fullPts[i - 1].x) * t,
-              y: fullPts[i - 1].y + (fullPts[i].y - fullPts[i - 1].y) * t
-            };
-          }
-        }
-        return fullPts[fullPts.length - 1];
-      }
-
-      function slicePolyline(startDist, endDist) {
-        const s = Math.max(0, Math.min(totalLen, startDist));
-        const e = Math.max(s, Math.min(totalLen, endDist));
-        const out = [sampleAt(s)];
-        for (let i = 1; i < fullPts.length - 1; i++) {
-          if (cumLen[i] > s && cumLen[i] < e) out.push(fullPts[i]);
-        }
-        out.push(sampleAt(e));
-        return out;
-      }
-
-      function ptsToPath(arr) {
-        if (!arr.length) return "";
-        if (arr.length === 1) return `M ${arr[0].x} ${arr[0].y}`;
-        let d = `M ${arr[0].x} ${arr[0].y}`;
-        const r = Math.min(4.2, cell * 0.2);
-        for (let i = 1; i < arr.length - 1; i++) {
-          const p = arr[i - 1], c = arr[i], n = arr[i + 1];
-          const v1x = p.x - c.x, v1y = p.y - c.y;
-          const v2x = n.x - c.x, v2y = n.y - c.y;
-          const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
-          if (l1 > 0.001 && l2 > 0.001) {
-            const k = Math.min(r, l1 * 0.45, l2 * 0.45);
-            d += ` L ${c.x + (v1x / l1) * k} ${c.y + (v1y / l1) * k} Q ${c.x} ${c.y} ${c.x + (v2x / l2) * k} ${c.y + (v2y / l2) * k}`;
-          } else {
-            d += ` L ${c.x} ${c.y}`;
-          }
-        }
-        const lastP = arr[arr.length - 1];
-        d += ` L ${lastP.x} ${lastP.y}`;
-        return d;
-      }
-
-      function tangentAt(dist) {
-        const p1 = sampleAt(Math.max(0, dist - 3));
-        const p2 = sampleAt(dist);
-        const angle = (Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180) / Math.PI;
-        return { x: p2.x, y: p2.y, angle };
-      }
-
-      return { bodyLen, tipDist, totalLen, sampleAt, slicePolyline, ptsToPath, tangentAt };
-    }
-
-    function renderShapeOptions() {
-      const current = genShape.value || "square";
-      genShape.innerHTML = shapes.map((s) => `<option value="${s.slug}">${s.name}</option>`).join("");
-      if (shapes.some((s) => s.slug === current)) genShape.value = current;
-    }
-
-    function renderPalette() {
-      palettePreview.innerHTML = arrowPalette.map((hex) =>
-        `<span class="swatch" style="background:${hex};" title="${hex}"></span>`
-      ).join("");
-    }
-
-    function syncColorModeButtons() {
-      colorModeRow.querySelectorAll(".mode-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.mode === arrowColorMode);
-      });
-      renderPalette();
-      if (activePreviewLevel) renderPlayablePreview(activePreviewLevel, false);
-    }
-
-    function updatePlayHud(lvl) {
-      if (!lvl) {
-        playStats.textContent = "Left: 0 | Locked Red: 0 | Wrong: 0";
-        return;
-      }
-      const total = (lvl.arrows || []).length;
-      const left = Math.max(0, total - escapedIds.size);
-      playStats.textContent = `Left: ${left} | Locked Red: ${lockedRedIds.size} | Wrong: ${wrongTouchCount}`;
-    }
-
-    function renderArrowNodes(lvl, arrow, track, headDist, tailDist, outerW, innerW, headSize) {
-      const grp = mazeSvg.querySelector(`[data-arrow-id="${arrow.id}"]`);
-      if (!grp) return;
-
-      const isLockedRed = lockedRedIds.has(arrow.id);
-      const coreColor = isLockedRed
-        ? "#ef4444"
-        : (arrowColorMode === "black" ? "#cbd5e1" : (arrow.color || "#93c5fd"));
-      const casingColor = isLockedRed ? "#7f1d1d" : (arrowColorMode === "black" ? "#020617" : "#0f172a");
-
-      const segPts = track.slicePolyline(tailDist, headDist);
-      const d = track.ptsToPath(segPts);
-      const tip = track.tangentAt(headDist);
-
-      const outer = grp.querySelector(".track-outer");
-      const inner = grp.querySelector(".track-inner");
-      const head = grp.querySelector(".track-head");
-
-      outer.setAttribute("d", d);
-      outer.setAttribute("stroke", casingColor);
-      outer.setAttribute("stroke-width", outerW);
-
-      inner.setAttribute("d", d);
-      inner.setAttribute("stroke", coreColor);
-      inner.setAttribute("stroke-width", innerW);
-
-      head.setAttribute("points", `${headSize},0 ${-headSize * 0.72},${-headSize * 0.68} ${-headSize * 0.72},${headSize * 0.68}`);
-      head.setAttribute("fill", coreColor);
-      head.setAttribute("stroke", casingColor);
-      head.setAttribute("stroke-width", "1.1");
-      head.setAttribute("transform", `translate(${tip.x},${tip.y}) rotate(${tip.angle})`);
-    }
-
-    function renderPlayablePreview(lvl, resetState = true) {
-      activePreviewLevel = lvl;
-      if (resetState) {
-        escapedIds = new Set();
-        escapingIds = new Set();
-        lockedRedIds = new Set();
-        wrongTouchCount = 0;
-      }
-
-      if (!lvl) {
-        previewLabel.textContent = "Generate or select a level to play-test.";
-        mazeSvg.innerHTML = "";
-        updatePlayHud(null);
-        return;
-      }
-
-      const size = lvl.grid_rows || 12;
-      const mask = buildShapeMask(lvl.shape || "square", size);
-      const paths = Array.isArray(lvl.arrows) ? lvl.arrows : [];
-      const pad = 26;
-      const cell = (480 - pad * 2) / size;
-      const outerW = Math.max(5.5, Math.min(10.5, cell * 0.42));
-      const innerW = Math.max(2.2, outerW * 0.44);
-      const headSize = Math.max(4.5, Math.min(8.2, cell * 0.34));
-
-      previewLabel.textContent = `Level ${lvl.level_number} • ${lvl.difficulty.replace("_", " ").toUpperCase()} • ${(lvl.shape || "square").toUpperCase()}`;
-      updatePlayHud(lvl);
-
-      const parts = [];
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (!mask.has(`${r},${c}`)) continue;
-          const cx = pad + (c + 0.5) * cell;
-          const cy = pad + (r + 0.5) * cell;
-          parts.push(`<circle cx="${cx}" cy="${cy}" r="1.4" fill="#334155" opacity="0.65" />`);
-        }
-      }
-
-      paths.forEach((p) => {
-        if (!Array.isArray(p.points) || !p.points.length) return;
-        parts.push(`
-          <g class="arrow-group ${escapedIds.has(p.id) ? "escaped-done" : ""}" data-arrow-id="${p.id}">
-            <path class="track-outer" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-            <path class="track-inner" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-            <polygon class="track-head" />
-          </g>
-        `);
-      });
-
-      mazeSvg.innerHTML = parts.join("");
-
-      paths.forEach((p) => {
-        if (!Array.isArray(p.points) || !p.points.length || escapedIds.has(p.id)) return;
-        const track = buildTrackPolyline(p.points, p.exitDir || "right", size, cell, pad);
-        renderArrowNodes(lvl, p, track, track.tipDist, 0, outerW, innerW, headSize);
-      });
-    }
-
-    function resolveRedChainEscapes(lvl) {
-      if (!lvl) return;
-      const candidates = (lvl.arrows || []).filter(
-        (a) => lockedRedIds.has(a.id) && !escapedIds.has(a.id) && !escapingIds.has(a.id) && isPathClearToExit(lvl, a)
-      );
-      candidates.forEach((arrow, idx) => {
-        setTimeout(() => {
-          if (!escapedIds.has(arrow.id) && !escapingIds.has(arrow.id) && isPathClearToExit(lvl, arrow)) {
-            startTrainEscape(lvl, arrow);
-          }
-        }, idx * 140);
-      });
-    }
-
-    function startTrainEscape(lvl, arrow) {
-      if (escapedIds.has(arrow.id) || escapingIds.has(arrow.id)) return;
-      escapingIds.add(arrow.id);
-
-      const size = lvl.grid_rows || 12;
-      const pad = 26;
-      const cell = (480 - pad * 2) / size;
-      const outerW = Math.max(5.5, Math.min(10.5, cell * 0.42));
-      const innerW = Math.max(2.2, outerW * 0.44);
-      const headSize = Math.max(4.5, Math.min(8.2, cell * 0.34));
-
-      const track = buildTrackPolyline(arrow.points, arrow.exitDir || "right", size, cell, pad);
-      const startHead = track.tipDist;
-      const endHead = track.totalLen;
-      const slideSpan = endHead - startHead;
-      const duration = Math.max(260, Math.min(540, slideSpan * 1.1));
-      const t0 = performance.now();
-
-      function frame(now) {
-        const t = Math.min(1, (now - t0) / duration);
-        const eased = t * t * (3 - 2 * t);
-        const headDist = startHead + slideSpan * eased;
-        const tailDist = Math.max(0, headDist - track.bodyLen);
-
-        renderArrowNodes(lvl, arrow, track, headDist, tailDist, outerW, innerW, headSize);
-
-        if (t < 1) {
-          requestAnimationFrame(frame);
-        } else {
-          escapingIds.delete(arrow.id);
-          lockedRedIds.delete(arrow.id);
-          escapedIds.add(arrow.id);
-
-          const grp = mazeSvg.querySelector(`[data-arrow-id="${arrow.id}"]`);
-          if (grp) grp.classList.add("escaped-done");
-          updatePlayHud(lvl);
-
-          if (escapedIds.size === (lvl.arrows || []).length) {
-            statusEl.textContent = `Level ${lvl.level_number} cleared!`;
-          } else {
-            resolveRedChainEscapes(lvl);
-          }
-        }
-      }
-
-      requestAnimationFrame(frame);
-    }
-
-    function renderLevelsList() {
-      levels.sort((a, b) => a.level_number - b.level_number);
-      levelsList.innerHTML = levels.map((lvl) => `
-        <div class="level-item" data-level="${lvl.level_number}">
-          <div class="level-meta">
-            <div class="level-title">Level ${lvl.level_number} — ${lvl.title || `Level ${lvl.level_number}`}</div>
-            <div class="level-sub">Shape: ${(lvl.shape || "square").toUpperCase()} • ${lvl.is_custom_difficulty ? "Custom" : "Curve"} • ${(lvl.arrows || []).length} arrows</div>
-          </div>
-          <div class="level-controls">
-            <select data-diff-select="${lvl.level_number}">
-              <option value="easy" ${lvl.difficulty === "easy" ? "selected" : ""}>Easy</option>
-              <option value="medium" ${lvl.difficulty === "medium" ? "selected" : ""}>Medium</option>
-              <option value="hard" ${lvl.difficulty === "hard" ? "selected" : ""}>Hard</option>
-              <option value="intense_hard" ${lvl.difficulty === "intense_hard" ? "selected" : ""}>Intense Hard</option>
-            </select>
-            <button type="button" class="btn" data-play="${lvl.level_number}">Play</button>
-            <button type="button" class="btn btn-danger" data-delete="${lvl.level_number}">Delete</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    modeExistingBtn.addEventListener("click", () => {
-      modeExistingBtn.classList.add("active");
-      modeNewBtn.classList.remove("active");
-      newShapeInput.style.display = "none";
-      addShapeBtn.style.display = "none";
+/* ---------- Special arrow, palette, ads ---------- */
+function isReddish(h){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  return r>150&&r>g*1.5&&r>b*1.15&&g<150;
+}
+function colorFor(i){
+  let p=state.palette.filter(c=>!isReddish(c));
+  if(!p.length)p=['#60a5fa','#facc15','#34d399'];
+  return p[i%p.length];
+}
+/* Exactly one central arrow on hard boards, none elsewhere. */
+function markSpecial(level){
+  const hard=level.difficulty==='hard'||level.difficulty==='intense_hard';
+  if(hard&&level.arrows.filter(a=>a.is_special_red).length===1)return;
+  level.arrows.forEach(a=>a.is_special_red=false);
+  if(!hard||!level.arrows.length)return;
+  const y=(level.grid_rows-1)/2,x=(level.grid_cols-1)/2;
+  const dist=a=>a.points.reduce((t,[r,c])=>t+Math.hypot(r-y,c-x),0)/a.points.length;
+  level.arrows.reduce((best,a)=>dist(a)<dist(best)?a:best).is_special_red=true;
+}
+/* To go live, set GameAds.provider = {isReady(), show({onReward, onClose})}.
+   onReward must fire before onClose, and only after a completed view. */
+window.GameAds=window.GameAds||{
+  provider:null,
+  showRewardedAd(){
+    return new Promise(resolve=>{
+      try{
+        if(!this.provider?.isReady())return resolve('no_ads');
+        this.provider.show({onReward:()=>resolve('rewarded'),onClose:()=>resolve('closed')});
+      }catch(e){console.warn(e);resolve('no_ads');}
     });
+  }
+};
 
-    modeNewBtn.addEventListener("click", () => {
-      modeNewBtn.classList.add("active");
-      modeExistingBtn.classList.remove("active");
-      newShapeInput.style.display = "block";
-      addShapeBtn.style.display = "inline-block";
-      newShapeInput.focus();
-    });
-
-    addShapeBtn.addEventListener("click", async () => {
-      const rawName = newShapeInput.value.trim();
-      const slug = slugifyShape(rawName);
-      if (!rawName || !slug) {
-        showToast("Enter a valid shape name.", true);
-        return;
-      }
-
-      const exists = shapes.some((s) => s.slug === slug || s.name.toLowerCase() === rawName.toLowerCase());
-      if (exists) {
-        alert("Shape already exists!");
-        showToast("Shape already exists!", true);
-        return;
-      }
-
-      const { error } = await db.from("game_shapes").insert({ name: rawName, slug, is_builtin: false });
-      if (error) {
-        if (error.code === "23505") {
-          alert("Shape already exists!");
-          showToast("Shape already exists!", true);
-        } else {
-          showToast("Could not add shape: " + error.message, true);
-        }
-        return;
-      }
-
-      shapes.push({ name: rawName, slug });
-      renderShapeOptions();
-      genShape.value = slug;
-      newShapeInput.value = "";
-      modeExistingBtn.click();
-      showToast(`Shape "${rawName}" added.`);
-    });
-
-    mazeSvg.addEventListener("click", (e) => {
-      const grp = e.target.closest("[data-arrow-id]");
-      if (!grp || !activePreviewLevel) return;
-      const arrowId = grp.dataset.arrowId;
-      if (escapedIds.has(arrowId) || escapingIds.has(arrowId)) return;
-
-      const arrow = (activePreviewLevel.arrows || []).find((a) => a.id === arrowId);
-      if (!arrow) return;
-
-      if (isPathClearToExit(activePreviewLevel, arrow)) {
-        startTrainEscape(activePreviewLevel, arrow);
-      } else {
-        wrongTouchCount += 1;
-        lockedRedIds.add(arrowId);
-        renderPlayablePreview(activePreviewLevel, false);
-
-        const target = mazeSvg.querySelector(`[data-arrow-id="${arrowId}"]`);
-        if (target) {
-          target.animate(
-            [
-              { transform: "translate(0,0)" },
-              { transform: "translate(-5px,0)" },
-              { transform: "translate(5px,0)" },
-              { transform: "translate(-3px,0)" },
-              { transform: "translate(0,0)" }
-            ],
-            { duration: 260 }
-          );
-        }
-        statusEl.textContent = `Blocked arrow! Locked red until path clears. Wrong: ${wrongTouchCount}`;
-      }
-    });
-
-    replayBtn.addEventListener("click", () => {
-      if (activePreviewLevel) renderPlayablePreview(activePreviewLevel, true);
-    });
-
-    colorModeRow.addEventListener("click", (e) => {
-      const btn = e.target.closest(".mode-btn");
-      if (!btn) return;
-      arrowColorMode = btn.dataset.mode;
-      syncColorModeButtons();
-    });
-
-    autoGenBtn.addEventListener("click", () => {
-      const num = Math.max(1, parseInt(genLevelNum.value, 10) || 1);
-      const diff = genDifficulty.value;
-      const shape = genShape.value || "square";
-      const generated = generateMazeLevel(num, diff, shape);
-
-      deletedLevelNums.delete(num);
-      const idx = levels.findIndex((l) => l.level_number === num);
-      if (idx >= 0) levels[idx] = generated;
-      else levels.push(generated);
-
-      renderLevelsList();
-      renderPlayablePreview(generated, true);
-      statusEl.textContent = `Generated Level ${num} (${diff}, ${shape}). Click Save Changes to persist.`;
-    });
-
-    resetCurveBtn.addEventListener("click", () => {
-      levels = levels.map((lvl) => {
-        const diff = getDefaultDifficultyForLevel(lvl.level_number);
-        const generated = generateMazeLevel(lvl.level_number, diff, lvl.shape || "square");
-        return { ...generated, is_custom_difficulty: false };
-      });
-      renderLevelsList();
-      if (activePreviewLevel) {
-        const updated = levels.find((l) => l.level_number === activePreviewLevel.level_number);
-        if (updated) renderPlayablePreview(updated, true);
-      }
-      statusEl.textContent = "Default curve applied. Click Save Changes to persist.";
-    });
-
-    levelsList.addEventListener("change", (e) => {
-      const sel = e.target.closest("[data-diff-select]");
-      if (!sel) return;
-      const num = parseInt(sel.dataset.diffSelect, 10);
-      const existing = levels.find((l) => l.level_number === num);
-      if (!existing) return;
-      const regenerated = generateMazeLevel(num, sel.value, existing.shape || "square");
-      const idx = levels.findIndex((l) => l.level_number === num);
-      levels[idx] = regenerated;
-      renderLevelsList();
-      if (activePreviewLevel?.level_number === num) renderPlayablePreview(regenerated, true);
-    });
-
-    levelsList.addEventListener("click", (e) => {
-      const playBtn = e.target.closest("[data-play]");
-      if (playBtn) {
-        const num = parseInt(playBtn.dataset.play, 10);
-        const lvl = levels.find((l) => l.level_number === num);
-        if (lvl) renderPlayablePreview(lvl, true);
-        return;
-      }
-
-      const delBtn = e.target.closest("[data-delete]");
-      if (delBtn) {
-        const num = parseInt(delBtn.dataset.delete, 10);
-        levels = levels.filter((l) => l.level_number !== num);
-        deletedLevelNums.add(num);
-        if (activePreviewLevel?.level_number === num) renderPlayablePreview(null, true);
-        renderLevelsList();
-        statusEl.textContent = `Level ${num} queued for deletion. Click Save Changes to persist.`;
-      }
-    });
-
-    async function loadData() {
-      statusEl.textContent = "Syncing with Supabase...";
-      const [cfgRes, lvlRes, shpRes] = await Promise.all([
-        db.from("game_config").select("arrow_color_mode, arrow_palette").eq("id", 1).maybeSingle(),
-        db.from("game_levels").select("*").order("level_number", { ascending: true }),
-        db.from("game_shapes").select("name, slug").order("id", { ascending: true })
-      ]);
-
-      if (!cfgRes.error && cfgRes.data) {
-        arrowColorMode = cfgRes.data.arrow_color_mode === "multi" ? "multi" : "black";
-        if (Array.isArray(cfgRes.data.arrow_palette) && cfgRes.data.arrow_palette.length) {
-          arrowPalette = cfgRes.data.arrow_palette;
-        }
-      }
-      syncColorModeButtons();
-
-      if (!shpRes.error && Array.isArray(shpRes.data) && shpRes.data.length) {
-        const map = new Map();
-        BUILTIN_SHAPES.forEach((s) => map.set(s.slug, s));
-        shpRes.data.forEach((s) => map.set(s.slug, { name: s.name, slug: s.slug }));
-        shapes = Array.from(map.values());
-      }
-      renderShapeOptions();
-
-      if (lvlRes.error) {
-        statusEl.textContent = "Load error: " + lvlRes.error.message;
-        return;
-      }
-
-      levels = lvlRes.data || [];
-      renderLevelsList();
-      if (levels.length) renderPlayablePreview(levels[0], true);
-      statusEl.textContent = `Loaded ${shapes.length} shapes and ${levels.length} levels.`;
+/* ---------- Canvas preview (all geometry in cell units) ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+let game=null;
+function buildTrack(a,rows,cols){
+  const P=a.points.map(([r,c])=>[c+1.5,r+1.5]);
+  const bodyLen=P.slice(1).reduce((s,p,i)=>s+Math.hypot(p[0]-P[i][0],p[1]-P[i][1]),0);
+  const [dr,dc]=DIRS[a.exitDir],h=a.points[a.points.length-1];
+  const edge={up:h[0],down:rows-1-h[0],left:h[1],right:cols-1-h[1]}[a.exitDir]+2;
+  const ext=bodyLen+edge+2,end=P[P.length-1];
+  P.push([end[0]+dc*ext,end[1]+dr*ext]);
+  const S=[P[0]],R=ART.radius;
+  for(let i=1;i<P.length-1;i++){
+    const u=P[i-1],v=P[i],w=P[i+1];
+    const l1=Math.hypot(v[0]-u[0],v[1]-u[1]),l2=Math.hypot(w[0]-v[0],w[1]-v[1]);
+    const i1=[(v[0]-u[0])/l1,(v[1]-u[1])/l1],i2=[(w[0]-v[0])/l2,(w[1]-v[1])/l2];
+    if(Math.abs(i1[0]*i2[1]-i1[1]*i2[0])<.5){S.push(v);continue;}
+    const A=[v[0]-i1[0]*R,v[1]-i1[1]*R],B=[v[0]+i2[0]*R,v[1]+i2[1]*R];
+    for(let k=0;k<=8;k++){const t=k/8,m=1-t;S.push([0,1].map(j=>m*m*A[j]+2*m*t*v[j]+t*t*B[j]));}
+  }
+  S.push(P[P.length-1]);
+  const L=[0];
+  for(let i=1;i<S.length;i++)L.push(L[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]));
+  /* Rounded corners are slightly shorter than sharp ones. */
+  const turns=S.length>2?bodyLen-(L[L.length-1]-ext):0;
+  return {S,L,len:bodyLen-turns,travel:ext};
+}
+function pointAt({S,L},s){
+  let i=1;while(i<L.length-1&&L[i]<s)i++;
+  const t=(s-L[i-1])/((L[i]-L[i-1])||1);
+  return [0,1].map(j=>S[i-1][j]+(S[i][j]-S[i-1][j])*t);
+}
+function slice(tr,a,b){
+  const out=[pointAt(tr,a)];
+  tr.L.forEach((l,i)=>{if(l>a+1e-4&&l<b-1e-4)out.push(tr.S[i]);});
+  out.push(pointAt(tr,b));
+  return out;
+}
+function load(level){
+  const {grid_rows:rows,grid_cols:cols}=level;
+  markSpecial(level);$('over').hidden=true;
+  game={level,rows,cols,wrong:0,bonus:0,over:false,deadline:performance.now()+state.limit*1000,mask:maskFor(level.shape,rows,cols),
+    arrows:level.arrows.map((a,i)=>({...a,i,state:'idle',s:0,shake:0,track:buildTrack(a,rows,cols)}))};
+  $('pTitle').textContent=`Level ${level.level_number} preview`;
+  $('time').textContent=state.limit;
+  hud();
+}
+const maxWrong=()=>(game.level.max_wrong_touches||3)+game.bonus;
+function hud(){
+  if(!game){$('hud').textContent='Press Play on a level.';$('time').textContent='';$('over').hidden=true;return;}
+  const left=game.arrows.filter(a=>a.state!=='gone').length;
+  const red=game.arrows.filter(a=>a.state==='red').length;
+  let t=`Left: ${left} | Locked Red: ${red} | Wrong: ${game.wrong}`;
+  if(!left){t+=' (Cleared)';$('over').hidden=true;}else if(game.over)t+=' (Game Over)';
+  $('hud').textContent=t;
+}
+function gameOver(why){game.over=true;$('why').textContent=why;$('over').hidden=false;hud();}
+function isClear(a){
+  const occ=new Set(game.arrows.filter(b=>b.state==='idle'||b.state==='red').flatMap(b=>cellsOf(b.points,game.cols)));
+  return rayClear(a.points[a.points.length-1],a.exitDir,occ,game.rows,game.cols);
+}
+function launch(a){a.state='moving';a.start=performance.now();a.shake=0;}
+cv.addEventListener('pointerdown',e=>{
+  if(!game||game.over)return;
+  const box=cv.getBoundingClientRect(),size=Math.max(game.rows,game.cols)+2;
+  const x=(e.clientX-box.left)/box.width*size,y=(e.clientY-box.top)/box.width*size;
+  let hit=null,best=.5;
+  for(const a of game.arrows){
+    if(a.state!=='idle'&&a.state!=='red')continue;
+    for(let s=0;s<=a.track.len+.25;s+=.1){
+      const p=pointAt(a.track,Math.min(s,a.track.len)),d=Math.hypot(p[0]-x,p[1]-y);
+      if(d<best){best=d;hit=a;}
     }
-
-    async function saveChanges() {
-      saveBtn.disabled = true;
-      statusEl.textContent = "Saving levels & color settings...";
-      try {
-        const { error: cfgError } = await db
-          .from("game_config")
-          .upsert({
-            id: 1,
-            arrow_color_mode: arrowColorMode,
-                        arrow_palette: arrowPalette,
-            updated_at: new Date().toISOString()
-          }, { onConflict: "id" });
-        if (cfgError) throw cfgError;
-
-        if (deletedLevelNums.size > 0) {
-          const { error: delError } = await db
-            .from("game_levels")
-            .delete()
-            .in("level_number", Array.from(deletedLevelNums));
-          if (delError) throw delError;
-          deletedLevelNums.clear();
-        }
-
-        if (levels.length > 0) {
-          const payload = levels.map((lvl) => ({
-            level_number: lvl.level_number,
-            title: lvl.title || `Level ${lvl.level_number}`,
-            difficulty: lvl.difficulty,
-            shape: lvl.shape || "square",
-            grid_rows: lvl.grid_rows,
-            grid_cols: lvl.grid_cols,
-            max_wrong_touches: lvl.max_wrong_touches || 3,
-            is_active: lvl.is_active !== false,
-            is_custom_difficulty: Boolean(lvl.is_custom_difficulty),
-            arrows: Array.isArray(lvl.arrows) ? lvl.arrows : [],
-            updated_at: new Date().toISOString()
-          }));
-          const { error: lvlError } = await db
-            .from("game_levels")
-            .upsert(payload, { onConflict: "level_number" });
-          if (lvlError) throw lvlError;
-        }
-
-        localStorage.setItem("game_arrow_color_mode", arrowColorMode);
-        statusEl.textContent = "Saved to Supabase.";
-        showToast("Saved to Supabase.");
-      } catch (err) {
-        statusEl.textContent = "Save failed: " + (err?.message || err);
-        showToast("Save failed.", true);
-      } finally {
-        saveBtn.disabled = false;
-      }
+  }
+  if(!hit)return;
+  if(isClear(hit))launch(hit);
+  else{
+    if(hit.state==='idle')game.wrong++;
+    hit.state='red';hit.shake=performance.now();
+    $('flash').animate([{opacity:1},{opacity:0}],{duration:380,easing:'ease-out'});
+    if(game.wrong>=maxWrong())return gameOver('No chances left');
+  }
+  hud();
+});
+const darken=h=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*.55).toString(16).padStart(2,'0')).join('');
+function colorsOf(a){
+  if(a.state==='red')return ['#7f1d1d','#ef4444'];
+  if(a.is_special_red)return ['#880e2f','#ff1744'];
+  if(state.mode==='black')return ['#0f172a','#26344f'];
+  const c=colorFor(a.i);
+  return [darken(c),c];
+}
+/* Arrow geometry in cell units (1 = grid spacing). */
+const ART={casing:.22,core:.14,tip:.38,neck:.04,half:.23,radius:.14};
+function line(pts,width,color){
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));
+  ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
+}
+/* One triangle for both layers: stroked for the casing, filled only for the core. */
+function head(tip,angle,color,outline){
+  ctx.save();ctx.translate(...tip);ctx.rotate(angle);
+  ctx.beginPath();ctx.moveTo(ART.tip,0);ctx.lineTo(-ART.neck,-ART.half);ctx.lineTo(-ART.neck,ART.half);ctx.closePath();
+  ctx.fillStyle=color;ctx.fill();
+  if(outline){ctx.lineJoin='miter';ctx.lineWidth=ART.casing-ART.core;ctx.strokeStyle=color;ctx.stroke();}
+  ctx.restore();
+}
+function frame(now){
+  requestAnimationFrame(frame);
+  const w=cv.clientWidth,dpr=window.devicePixelRatio||1,px=Math.round(w*dpr);
+  if(cv.width!==px||cv.height!==px)cv.width=cv.height=px;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,px,px);
+  if(!game||!px)return;
+  const k=px/(Math.max(game.rows,game.cols)+2);
+  ctx.setTransform(k,0,0,k,0,0);ctx.lineCap=ctx.lineJoin='round';
+  ctx.fillStyle=state.mode==='black'?'#cbd5e1':'#3b4058';
+  for(const id of game.mask){ctx.beginPath();ctx.arc(id%game.cols+1.5,Math.floor(id/game.cols)+1.5,.05,0,7);ctx.fill();}
+  if(!game.over&&game.arrows.some(a=>a.state==='idle'||a.state==='red')){
+        const ms=Math.max(0,game.deadline-now);
+    $('time').textContent=Math.ceil(ms/1000);
+    if(!ms)gameOver('Time is up');
+  }
+  let finished=false,special=false;
+  for(const a of game.arrows){
+    if(a.state==='gone')continue;
+    if(a.state==='moving'){
+      const t=Math.max(0,(now-a.start)/1000);
+      a.s=14*t+70*t*t;
+      if(a.s>=a.track.travel){a.state='gone';finished=true;if(a.is_special_red)special=true;continue;}
     }
+    const pts=slice(a.track,a.s,a.s+a.track.len);
+    const tip=pts[pts.length-1];
+    let j=pts.length-2;while(j>0&&Math.hypot(tip[0]-pts[j][0],tip[1]-pts[j][1])<.01)j--;
+    const angle=Math.atan2(tip[1]-pts[j][1],tip[0]-pts[j][0]);
+    const age=(now-a.shake)/450;
+    ctx.save();
+    if(a.shake&&age<1)ctx.translate(Math.sin(age*Math.PI*8)*.18*(1-age),0);
+    const [casing,core]=colorsOf(a);
+    line(pts,ART.casing,casing);head(tip,angle,casing,true);
+    line(pts,ART.core,core);head(tip,angle,core,false);
+    if(a.is_special_red){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(...pts[0],.09,0,7);ctx.fill();}
+    ctx.restore();
+  }
+  if(finished){
+    /* Pick everything first, so "unblocked" means unblocked right now. */
+    const red=game.arrows.filter(a=>a.state==='red'&&isClear(a));
+    const bonus=special?game.arrows.filter(a=>(a.state==='idle'||a.state==='red')&&isClear(a))
+      .sort((a,b)=>(b.state==='red')-(a.state==='red')).slice(0,state.chain):[];
+    new Set([...red,...bonus]).forEach(launch);
+    hud();
+  }
+}
+requestAnimationFrame(frame);
 
-    saveBtn.addEventListener("click", saveChanges);
-    loadData();
-  </script>
+/* ---------- Admin UI ---------- */
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;}
+function diffSelect(value){
+  const s=el('select',{ariaLabel:'Difficulty'});
+  for(const [k,v] of Object.entries(DIFF))s.add(new Option(v[0],k));
+  s.value=value;return s;
+}
+function renderShapes(selected=$('shape').value){
+  const map=new Map(BUILTIN.map(n=>[n.toLowerCase(),{name:n,slug:n.toLowerCase()}]));
+  state.shapes.forEach(s=>map.set(s.name.toLowerCase(),s));
+  $('shape').replaceChildren(...[...map.values()].map(s=>new Option(s.name,s.slug)));
+  if(selected)$('shape').value=selected;
+}
+function renderColors(){
+  cv.style.background=state.mode==='black'?'#f8fafc':'#1e202d';
+  $('mBlack').classList.toggle('on',state.mode==='black');
+  $('mMulti').classList.toggle('on',state.mode==='multi');
+  $('swatches').replaceChildren(...(state.mode==='black'?['#000000']:state.palette).map((c,i)=>
+    el('input',{type:'color',value:c,disabled:state.mode==='black',ariaLabel:`Color ${i+1}`,oninput:e=>state.palette[i]=e.target.value})));
+}
+function renderList(){
+  const rows=[...state.levels.values()].sort((a,b)=>a.level_number-b.level_number).map(l=>{
+    const sel=diffSelect(l.difficulty);
+    sel.onchange=()=>{const next=makeLevel(l.level_number,sel.value,l.shape);if(next){load(next);renderList();}else sel.value=l.difficulty;};
+    return el('div',{className:'item'},
+      el('div',{className:'info'},el('b',{textContent:`Level ${l.level_number} `}),
+        el('span',{className:`badge ${l.difficulty}`,textContent:DIFF[l.difficulty]?.[0]||l.difficulty}),
+        el('div',{textContent:`${l.shape}, ${l.arrows.length} arrows`})),
+      sel,
+      el('button',{textContent:'Play',onclick:()=>load(l)}),
+      el('button',{textContent:'Delete',onclick:()=>{
+        state.levels.delete(l.level_number);state.deleted.add(l.level_number);
+        if(game?.level.level_number===l.level_number){game=null;hud();}
+        renderList();status(`Level ${l.level_number} will be deleted when you save.`);
+      }}));
+  });
+  $('list').replaceChildren(...(rows.length?rows:[el('p',{textContent:'No levels yet. Generate your first one above.'})]));
+}
+function nextNumber(){$('num').value=Math.max(0,...state.levels.keys())+1;$('diff').value=curve(+$('num').value);}
+for(const [k,v] of Object.entries(DIFF))$('diff').add(new Option(v[0],k));
+$('num').oninput=()=>{const n=+$('num').value;if(Number.isInteger(n)&&n>0)$('diff').value=curve(n);};
+$('gen').onclick=()=>{
+  const n=+$('num').value;
+  if(!Number.isInteger(n)||n<1)return alert('Enter a level number of 1 or higher.');
+  if(state.levels.has(n)&&!confirm(`Replace level ${n}?`))return;
+  const level=makeLevel(n,$('diff').value,$('shape').value);
+  if(level){load(level);renderList();nextNumber();status(`Level ${n} generated. Save to keep it.`);}
+};
+$('reset').onclick=()=>{
+  if(!state.levels.size)return alert('There are no levels to reset.');
+  if(!confirm('Regenerate every level using the default difficulty curve?'))return;
+  for(const l of [...state.levels.values()])makeLevel(l.level_number,curve(l.level_number),l.shape);
+  game=null;hud();renderList();status('Default curve applied. Save to keep it.');
+};
+$('replay').onclick=$('restart').onclick=()=>{if(game)load(game.level);};
+$('ad').onclick=async()=>{
+  const current=game;$('ad').disabled=true;
+  let result='no_ads';
+  try{result=await window.GameAds.showRewardedAd();}catch(e){console.warn(e);}
+  $('ad').disabled=false;
+  if(result==='no_ads')return alert('No ads');
+  if(result!=='rewarded'||game!==current||!game?.over)return;
+  if(game.wrong>=maxWrong())game.bonus++;
+  if(game.deadline<=performance.now())game.deadline=performance.now()+30000;
+  game.over=false;$('over').hidden=true;hud();
+};
+const clampInt=(v,max,fallback)=>{const n=Math.floor(Number(v));return n>=1?Math.min(n,max):fallback;};
+function renderRules(){$('limit').value=state.limit;$('chain').value=state.chain;}
+$('limit').onchange=()=>{state.limit=clampInt($('limit').value,2147483647,state.limit);renderRules();};
+$('chain').onchange=()=>{state.chain=clampInt($('chain').value,4,state.chain);renderRules();};
+$('mBlack').onclick=()=>{state.mode='black';renderColors();};
+$('mMulti').onclick=()=>{state.mode='multi';renderColors();};
+function shapeTab(isNew){$('newBox').hidden=!isNew;$('existBox').hidden=isNew;$('tNew').classList.toggle('on',isNew);$('tExist').classList.toggle('on',!isNew);}
+$('tExist').onclick=()=>shapeTab(false);$('tNew').onclick=()=>shapeTab(true);
+$('addShape').onclick=async()=>{
+  const name=$('newName').value.trim().replace(/\s+/g,' ');
+  if(!name)return alert('Enter a shape name.');
+  if(!db)return alert('Supabase is not available.');
+  const lower=name.toLowerCase();
+  if([...BUILTIN,...state.shapes.map(s=>s.name)].some(n=>n.toLowerCase()===lower))return alert('Shape already exists!');
+  $('addShape').disabled=true;
+  const {data,error}=await db.from('game_shapes').insert({name,slug:slugify(name)||`shape-${Date.now()}`,is_builtin:false}).select().single();
+  $('addShape').disabled=false;
+  if(error)return alert(error.code==='23505'?'Shape already exists!':`Could not add the shape: ${error.message}`);
+  state.shapes.push(data);renderShapes(data.slug);$('newName').value='';shapeTab(false);
+};
+const check=r=>{if(r.error)throw r.error;return r.data;};
+$('save').onclick=async()=>{
+  $('save').disabled=true;status('Saving…');
+  try{
+    const now=new Date().toISOString();
+    const base={id:1,arrow_color_mode:state.mode,arrow_palette:state.palette,updated_at:now};
+    let res=await db.from('game_config').upsert({...base,special_red_chain_count:state.chain,time_limit_seconds:state.limit});
+    const noColumns=res.error?.code==='PGRST204';
+    if(noColumns)res=await db.from('game_config').upsert(base);
+    check(res);
+    state.levels.forEach(markSpecial);
+    if(state.deleted.size){
+      check(await db.from('game_levels').delete().in('level_number',[...state.deleted]));
+      state.deleted.clear();
+    }
+    const rows=[...state.levels.values()].map(l=>({...l,updated_at:now,
+      arrows:l.arrows.map((a,i)=>({id:a.id,points:a.points,exitDir:a.exitDir,
+        is_special_red:!!a.is_special_red,
+        color:a.is_special_red?'#ef4444':state.mode==='black'?'#000000':colorFor(i)}))}));
+    if(rows.length)check(await db.from('game_levels').upsert(rows,{onConflict:'level_number'}));
+    status(noColumns?'Saved, except time limit and chain count: add the two game_config columns.':'Changes saved.');
+  }catch(err){status('Save failed.');alert(`Save failed: ${err.message}`);}
+  $('save').disabled=false;
+};
+(async function init(){
+  renderShapes();renderColors();renderList();nextNumber();
+  try{
+    db=window.supabase.createClient(URL_,KEY);
+    const [shapes,config,levels]=await Promise.all([
+      db.from('game_shapes').select('*').order('id'),
+      db.from('game_config').select('*').eq('id',1).maybeSingle(),
+      db.from('game_levels').select('*').order('level_number')
+    ]);
+    if(shapes.error)console.warn(shapes.error);else{state.shapes=shapes.data;renderShapes();}
+    const c=check(config);
+    if(c){state.mode=c.arrow_color_mode||'multi';if(c.arrow_palette?.length)state.palette=c.arrow_palette;
+      state.chain=clampInt(c.special_red_chain_count,4,3);state.limit=clampInt(c.time_limit_seconds,2147483647,100);}
+    renderRules();
+    check(levels).forEach(l=>state.levels.set(l.level_number,{...l,arrows:l.arrows||[]}));
+    renderColors();renderList();nextNumber();
+    $('save').disabled=false;status(`${state.levels.size} levels loaded.`);
+  }catch(err){
+    status(`Could not load from Supabase: ${err.message}. Saving is off to protect your data; reload to retry.`);
+  }
+})();
+</script>
 </body>
 </html>
-
