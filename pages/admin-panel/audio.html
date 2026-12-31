@@ -194,6 +194,26 @@
     <section class="card">
       <div class="card-top">
         <div>
+          <div class="card-title">Wrong Arrow Touch Sound</div>
+          <div class="card-desc">Plays when a player taps a blocked arrow. Uses uploaded file if set, otherwise fallback tone.</div>
+        </div>
+        <label class="switch" aria-label="Toggle Wrong Touch Sound">
+          <input type="checkbox" id="wrongToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="upload-box">
+        <div class="upload-row">
+          <input id="wrongFile" class="file-input" type="file" accept="audio/*" />
+          <button type="button" class="clear-btn" id="clearWrongBtn">Clear File</button>
+        </div>
+        <audio id="wrongAudio" controls preload="none"></audio>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-top">
+        <div>
           <div class="card-title">Background Score</div>
           <div class="card-desc">Continuous game soundtrack during active levels and gameplay.</div>
         </div>
@@ -230,6 +250,11 @@
     const clearEscapeBtn = document.getElementById("clearEscapeBtn");
     const escapeAudio = document.getElementById("escapeAudio");
 
+    const wrongToggle = document.getElementById("wrongToggle");
+    const wrongFileInput = document.getElementById("wrongFile");
+    const clearWrongBtn = document.getElementById("clearWrongBtn");
+    const wrongAudio = document.getElementById("wrongAudio");
+
     const bgToggle = document.getElementById("bgToggle");
     const bgFileInput = document.getElementById("bgFile");
     const clearBgBtn = document.getElementById("clearBgBtn");
@@ -238,10 +263,13 @@
     const saveBtn = document.getElementById("saveBtn");
 
     let currentEscapeUrl = "";
+    let currentWrongUrl = "";
     let currentBgUrl = "";
     let pendingEscapeFile = null;
+    let pendingWrongFile = null;
     let pendingBgFile = null;
     let escapePreviewUrl = null;
+    let wrongPreviewUrl = null;
     let bgPreviewUrl = null;
 
     function setAudioPreview(audioEl, src) {
@@ -256,44 +284,62 @@
       }
     }
 
-    escapeFileInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (escapePreviewUrl) URL.revokeObjectURL(escapePreviewUrl);
-      pendingEscapeFile = file;
-      escapePreviewUrl = URL.createObjectURL(file);
-      setAudioPreview(escapeAudio, escapePreviewUrl);
+    function bindAudioSlot({ inputEl, clearBtn, audioEl, getPending, setPending, getPreview, setPreview, setCurrent }) {
+      inputEl.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const prev = getPreview();
+        if (prev) URL.revokeObjectURL(prev);
+        setPending(file);
+        const nextUrl = URL.createObjectURL(file);
+        setPreview(nextUrl);
+        setAudioPreview(audioEl, nextUrl);
+      });
+
+      clearBtn.addEventListener("click", () => {
+        setPending(null);
+        inputEl.value = "";
+        const prev = getPreview();
+        if (prev) {
+          URL.revokeObjectURL(prev);
+          setPreview(null);
+        }
+        setCurrent("");
+        setAudioPreview(audioEl, "");
+      });
+    }
+
+    bindAudioSlot({
+      inputEl: escapeFileInput,
+      clearBtn: clearEscapeBtn,
+      audioEl: escapeAudio,
+      getPending: () => pendingEscapeFile,
+      setPending: (v) => { pendingEscapeFile = v; },
+      getPreview: () => escapePreviewUrl,
+      setPreview: (v) => { escapePreviewUrl = v; },
+      setCurrent: (v) => { currentEscapeUrl = v; }
     });
 
-    bgFileInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (bgPreviewUrl) URL.revokeObjectURL(bgPreviewUrl);
-      pendingBgFile = file;
-      bgPreviewUrl = URL.createObjectURL(file);
-      setAudioPreview(bgAudio, bgPreviewUrl);
+    bindAudioSlot({
+      inputEl: wrongFileInput,
+      clearBtn: clearWrongBtn,
+      audioEl: wrongAudio,
+      getPending: () => pendingWrongFile,
+      setPending: (v) => { pendingWrongFile = v; },
+      getPreview: () => wrongPreviewUrl,
+      setPreview: (v) => { wrongPreviewUrl = v; },
+      setCurrent: (v) => { currentWrongUrl = v; }
     });
 
-    clearEscapeBtn.addEventListener("click", () => {
-      pendingEscapeFile = null;
-      escapeFileInput.value = "";
-      if (escapePreviewUrl) {
-        URL.revokeObjectURL(escapePreviewUrl);
-        escapePreviewUrl = null;
-      }
-      currentEscapeUrl = "";
-      setAudioPreview(escapeAudio, "");
-    });
-
-    clearBgBtn.addEventListener("click", () => {
-      pendingBgFile = null;
-      bgFileInput.value = "";
-      if (bgPreviewUrl) {
-        URL.revokeObjectURL(bgPreviewUrl);
-        bgPreviewUrl = null;
-      }
-      currentBgUrl = "";
-      setAudioPreview(bgAudio, "");
+    bindAudioSlot({
+      inputEl: bgFileInput,
+      clearBtn: clearBgBtn,
+      audioEl: bgAudio,
+      getPending: () => pendingBgFile,
+      setPending: (v) => { pendingBgFile = v; },
+      getPreview: () => bgPreviewUrl,
+      setPreview: (v) => { bgPreviewUrl = v; },
+      setCurrent: (v) => { currentBgUrl = v; }
     });
 
     async function uploadAudioFile(file, prefix) {
@@ -309,23 +355,28 @@
       statusEl.textContent = "Syncing with Supabase...";
       const { data, error } = await db
         .from("game_config")
-        .select("id, escape_sound_enabled, escape_sound_url, bg_music_enabled, bg_music_url")
+        .select("id, escape_sound_enabled, escape_sound_url, wrong_touch_sound_enabled, wrong_touch_sound_url, bg_music_enabled, bg_music_url")
         .eq("id", 1)
         .maybeSingle();
 
       if (error) {
         statusEl.textContent = "Load error: " + error.message;
         setAudioPreview(escapeAudio, "");
+        setAudioPreview(wrongAudio, "");
         setAudioPreview(bgAudio, "");
         return;
       }
 
-      escapeToggle.checked = data ? Boolean(data.escape_sound_enabled) : true;
-      bgToggle.checked = data ? Boolean(data.bg_music_enabled) : true;
+      escapeToggle.checked = data?.escape_sound_enabled !== undefined ? Boolean(data.escape_sound_enabled) : true;
+      wrongToggle.checked = data?.wrong_touch_sound_enabled !== undefined ? Boolean(data.wrong_touch_sound_enabled) : true;
+      bgToggle.checked = data?.bg_music_enabled !== undefined ? Boolean(data.bg_music_enabled) : true;
+
       currentEscapeUrl = data?.escape_sound_url || "";
+      currentWrongUrl = data?.wrong_touch_sound_url || "";
       currentBgUrl = data?.bg_music_url || "";
 
       setAudioPreview(escapeAudio, currentEscapeUrl);
+      setAudioPreview(wrongAudio, currentWrongUrl);
       setAudioPreview(bgAudio, currentBgUrl);
       statusEl.textContent = "Ready.";
     }
@@ -341,6 +392,12 @@
           escapeFileInput.value = "";
         }
 
+        if (pendingWrongFile) {
+          currentWrongUrl = await uploadAudioFile(pendingWrongFile, "wrong");
+          pendingWrongFile = null;
+          wrongFileInput.value = "";
+        }
+
         if (pendingBgFile) {
           currentBgUrl = await uploadAudioFile(pendingBgFile, "bgm");
           pendingBgFile = null;
@@ -351,6 +408,8 @@
           id: 1,
           escape_sound_enabled: Boolean(escapeToggle.checked),
           escape_sound_url: currentEscapeUrl,
+          wrong_touch_sound_enabled: Boolean(wrongToggle.checked),
+          wrong_touch_sound_url: currentWrongUrl,
           bg_music_enabled: Boolean(bgToggle.checked),
           bg_music_url: currentBgUrl,
           bg_music_gameplay_only: true,
@@ -365,6 +424,7 @@
 
         localStorage.setItem("game_audio_config", JSON.stringify(payload));
         setAudioPreview(escapeAudio, currentEscapeUrl);
+        setAudioPreview(wrongAudio, currentWrongUrl);
         setAudioPreview(bgAudio, currentBgUrl);
         statusEl.textContent = "Saved to Supabase.";
       } catch (err) {
