@@ -201,10 +201,10 @@
       </section>
     </div>
 
-    <!-- 3. Colors -->
+    <!-- 3. Colors (Primary & Secondary only; background follows user black/white mode) -->
     <section class="card">
       <div class="card-title">3. Brand Colors (Hex Codes)</div>
-      <div class="grid-3">
+      <div class="grid-2">
         <div class="color-box">
           <label for="primaryColorInput">Primary Color</label>
           <div class="color-row">
@@ -217,13 +217,6 @@
           <div class="color-row">
             <span class="swatch" id="secondarySwatch"></span>
             <input id="secondaryColorInput" type="text" value="#0f172a" maxlength="9" />
-          </div>
-        </div>
-        <div class="color-box">
-          <label for="mainColorInput">Main Color</label>
-          <div class="color-row">
-            <span class="swatch" id="mainSwatch"></span>
-            <input id="mainColorInput" type="text" value="#38bdf8" maxlength="9" />
           </div>
         </div>
       </div>
@@ -266,7 +259,6 @@
       <button class="save-btn" id="saveBottomBtn" type="button">Save Changes</button>
     </div>
   </div>
-
   <script>
     const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
@@ -289,8 +281,7 @@
     function syncSwatches() {
       const pairs = [
         ["primaryColorInput", "primarySwatch"],
-        ["secondaryColorInput", "secondarySwatch"],
-        ["mainColorInput", "mainSwatch"]
+        ["secondaryColorInput", "secondarySwatch"]
       ];
       pairs.forEach(([inputId, swatchId]) => {
         const val = document.getElementById(inputId).value.trim();
@@ -335,7 +326,6 @@
         document.getElementById("gameNameInput").value = data.game_name || "";
         document.getElementById("primaryColorInput").value = data.primary_color || "#2563eb";
         document.getElementById("secondaryColorInput").value = data.secondary_color || "#0f172a";
-        document.getElementById("mainColorInput").value = data.main_color || "#38bdf8";
 
         urls.logo_url = data.logo_url || "";
         urls.welcome_meme_url = data.welcome_meme_url || "";
@@ -385,7 +375,6 @@
           logo_url: urls.logo_url,
           primary_color: normalizeHex(document.getElementById("primaryColorInput").value, "#2563eb"),
           secondary_color: normalizeHex(document.getElementById("secondaryColorInput").value, "#0f172a"),
-          main_color: normalizeHex(document.getElementById("mainColorInput").value, "#38bdf8"),
           welcome_meme_url: urls.welcome_meme_url,
           level_success_meme_url: urls.level_success_meme_url,
           level_failed_meme_url: urls.level_failed_meme_url,
@@ -411,7 +400,7 @@
       }
     }
 
-    ["primaryColorInput", "secondaryColorInput", "mainColorInput"].forEach((id) => {
+    ["primaryColorInput", "secondaryColorInput"].forEach((id) => {
       document.getElementById(id).addEventListener("input", syncSwatches);
     });
 
