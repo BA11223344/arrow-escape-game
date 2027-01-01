@@ -6,34 +6,155 @@
   <title>Notification</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    :root {
+      --brand-primary: #2563eb;
+      --brand-secondary: #475569;
+      --bg-page: #000000;
+      --text-page: #ffffff;
+      --surface-card: #111111;
+      --text-muted: #94a3b8;
+    }
+
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
       padding: 0;
-      height: 100dvh;
-      overflow: hidden;
-      background: #000000;
-      color: #ffffff;
+      min-height: 100dvh;
+      background: var(--bg-page);
+      color: var(--text-page);
       font-family: sans-serif;
     }
     body.light-mode {
-      background: #f1f5f9;
-      color: #0f172a;
+      --bg-page: #ffffff;
+      --text-page: #0f172a;
+      --surface-card: #f8fafc;
+      --text-muted: #475569;
     }
 
     .wrap {
-      height: 100dvh;
       max-width: 480px;
       margin: 0 auto;
-      padding: 24px 16px 88px;
+      padding: 20px 16px 88px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      align-items: center;
+      gap: 14px;
     }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--brand-secondary);
+    }
+
     h1 {
       margin: 0;
-      font-size: 22px;
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--brand-primary);
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .audience-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--brand-secondary);
+      color: var(--brand-secondary);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface-card);
+      border: 1.5px solid var(--brand-secondary);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brand-primary);
+      line-height: 1.3;
+    }
+
+    .delete-btn {
+      background: transparent;
+      color: var(--brand-secondary);
+      border: 1px solid var(--brand-secondary);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .card-msg {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.48;
+      color: var(--text-page);
+      white-space: pre-wrap;
+    }
+
+    .media-wrap {
+      margin-top: 4px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--brand-secondary);
+      background: var(--bg-page);
+    }
+
+    .media-wrap img,
+    .media-wrap video {
+      display: block;
+      width: 100%;
+      max-height: 280px;
+      object-fit: cover;
+    }
+
+    .card-time {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 18px;
+      border: 1px dashed var(--brand-secondary);
+      border-radius: 14px;
+      color: var(--brand-secondary);
+      font-size: 15px;
+      font-weight: 600;
     }
 
     /* Bottom Icon-Only Navigation */
@@ -43,44 +164,68 @@
       right: 0;
       bottom: 0;
       height: 64px;
-      background: #1e293b;
-      border-top: 1px solid #334155;
+      background: var(--surface-card);
+      border-top: 1px solid var(--brand-secondary);
       display: flex;
       justify-content: space-around;
       align-items: center;
       z-index: 50;
     }
-    body.light-mode .bottom-nav {
-      background: #ffffff;
-      border-top-color: #cbd5e1;
-    }
     .bottom-nav a {
+      position: relative;
       width: 48px;
       height: 48px;
       border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #94a3b8;
+      color: var(--text-muted);
       text-decoration: none;
-    }
-    body.light-mode .bottom-nav a {
-      color: #475569;
     }
     .bottom-nav a.active {
       color: #ffffff;
-      background: #2563eb;
+      background: var(--brand-primary);
     }
     .bottom-nav svg {
       width: 24px;
       height: 24px;
       fill: currentColor;
     }
+    .notif-badge {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 18px;
+      text-align: center;
+      display: none;
+      pointer-events: none;
+    }
+    .notif-badge.show {
+      display: inline-block;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>Notification</h1>
+    <div class="header">
+      <h1>Notification</h1>
+      <span class="audience-pill" id="audienceBadge">Syncing</span>
+    </div>
+
+    <div class="meta-row">
+      <span id="statusText">Loading notifications...</span>
+      <span id="countText"></span>
+    </div>
+
+    <div class="list" id="notificationsList"></div>
   </div>
 
   <nav class="bottom-nav" aria-label="User Navigation">
@@ -89,18 +234,35 @@
     </a>
     <a class="sound-tap active" href="notifications.html" aria-label="Notifications" title="Notifications">
       <svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2z"/></svg>
+      <span class="notif-badge" id="notifBadge"></span>
     </a>
     <a class="sound-tap" href="me.html" aria-label="Me" title="Me">
       <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0-4.5-4.5A4.5 4.5 0 0 0 12 12zm0 2.5c-4.42 0-8 2.24-8 5V21h16v-1.5c0-2.76-3.58-5-8-5z"/></svg>
     </a>
   </nav>
-
   <script>
     const SUPABASE_URL = "https://fkcetlwiaqenpyoyrluu.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZrY2V0bHdpYXFlbnB5b3lybHV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTcyNzUsImV4cCI6MjExMjkzMzI3NX0.K59ocT99QV84wU6ROfB0Z8JJ3LyKlFjcnfnAI64p6mc";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const listEl = document.getElementById("notificationsList");
+    const statusEl = document.getElementById("statusText");
+    const countEl = document.getElementById("countText");
+    const audienceBadgeEl = document.getElementById("audienceBadge");
+    const notifBadgeEl = document.getElementById("notifBadge");
+
     let userSettings = { touch_sound: true, dark_mode: true };
+    let userTier = "free";
+    let userKey = "guest";
+    let dismissedIds = new Set();
+    let campaignsCache = [];
+
+    function applyBrandColors(cfg) {
+      if (!cfg) return;
+      const root = document.documentElement;
+      if (cfg.primary_color) root.style.setProperty("--brand-primary", cfg.primary_color);
+      if (cfg.secondary_color) root.style.setProperty("--brand-secondary", cfg.secondary_color);
+    }
 
     function applySettings(s) {
       userSettings = { ...userSettings, ...s };
@@ -123,6 +285,276 @@
       } catch (e) {}
     }
 
+    function normalizeAudience(raw) {
+      const val = String(raw || "all").toLowerCase().trim();
+      if (val.includes("pro")) return "pro";
+      if (val.includes("free")) return "free";
+      return "all";
+    }
+
+    function matchesAudience(campaignAudience, currentTier) {
+      const target = normalizeAudience(campaignAudience);
+      if (target === "all") return true;
+      return target === currentTier;
+    }
+
+    function extractMediaUrl(c) {
+      return c.media_url || c.image_url || c.video_url || c.attachment_url || c.file_url || "";
+    }
+
+    function isVideoUrl(url, mediaType) {
+      const t = String(mediaType || "").toLowerCase();
+      if (t.includes("video")) return true;
+      return /\.(mp4|webm|ogg|mov|m4v)(\?|$)/i.test(String(url || ""));
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    function getSeenKey() {
+      return `last_seen_notifications_at_${userKey}`;
+    }
+
+    function markPanelOpenedNow() {
+      const nowIso = new Date().toISOString();
+      localStorage.setItem(getSeenKey(), nowIso);
+      notifBadgeEl.textContent = "";
+      notifBadgeEl.classList.remove("show");
+    }
+
+    function updateUnseenBadge(visibleCampaigns) {
+      const seenIso = localStorage.getItem(getSeenKey()) || "1970-01-01T00:00:00.000Z";
+      const seenMs = Date.parse(seenIso) || 0;
+      const unseenCount = visibleCampaigns.filter((c) => {
+        const createdMs = Date.parse(c.created_at || c.published_at || "") || 0;
+        return createdMs > seenMs;
+      }).length;
+
+      if (unseenCount <= 0) {
+        notifBadgeEl.textContent = "";
+        notifBadgeEl.classList.remove("show");
+      } else {
+        notifBadgeEl.textContent = unseenCount > 99 ? "99+" : String(unseenCount);
+        notifBadgeEl.classList.add("show");
+      }
+    }
+
+    function getLocalDismissKey() {
+      return `dismissed_campaigns_${userKey}`;
+    }
+
+    function loadLocalDismissals() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(getLocalDismissKey()) || "[]");
+        dismissedIds = new Set(Array.isArray(arr) ? arr.map(String) : []);
+      } catch (e) {
+        dismissedIds = new Set();
+      }
+    }
+
+    function saveLocalDismissals() {
+      localStorage.setItem(getLocalDismissKey(), JSON.stringify([...dismissedIds]));
+    }
+
+    async function loadBrandConfig() {
+      const cached = JSON.parse(localStorage.getItem("game_brand_config") || "null");
+      if (cached) applyBrandColors(cached);
+
+      const { data, error } = await db
+        .from("game_config")
+        .select("primary_color, secondary_color")
+        .order("id", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (!error && data) {
+        applyBrandColors(data);
+        localStorage.setItem("game_brand_config", JSON.stringify(data));
+      }
+    }
+
+    async function resolveUserTier() {
+      const email = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
+      const username = (localStorage.getItem("current_username") || "").trim();
+      const userId = (localStorage.getItem("current_user_id") || "").trim();
+
+      userKey = email || username || userId || "guest";
+      loadLocalDismissals();
+
+      let isPro = false;
+
+      if (userId) {
+        const { data } = await db
+          .from("game_users")
+          .select("id, is_pro, gifted_pro")
+          .eq("id", userId)
+          .maybeSingle();
+        if (data) {
+          isPro = Boolean(data.is_pro) || Boolean(data.gifted_pro);
+          userKey = String(data.id);
+        }
+      } else if (username) {
+        const { data } = await db
+          .from("game_users")
+          .select("id, is_pro, gifted_pro")
+          .eq("username", username)
+          .maybeSingle();
+        if (data) {
+          isPro = Boolean(data.is_pro) || Boolean(data.gifted_pro);
+          userKey = String(data.id);
+        }
+      }
+
+      if (!isPro && email) {
+        const { data: sub } = await db
+          .from("user_subscriptions")
+          .select("status")
+          .eq("user_email", email)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (sub && String(sub.status || "").toLowerCase() === "active") {
+          isPro = true;
+        }
+      }
+
+      userTier = isPro ? "pro" : "free";
+      audienceBadgeEl.textContent = isPro ? "Pro Users" : "Free Users";
+      loadLocalDismissals();
+    }
+
+    async function loadServerDismissals() {
+      if (userKey === "guest") return;
+      const { data, error } = await db
+        .from("user_notification_dismissals")
+        .select("campaign_id")
+        .eq("user_key", userKey);
+
+      if (!error && Array.isArray(data)) {
+        data.forEach((row) => dismissedIds.add(String(row.campaign_id)));
+        saveLocalDismissals();
+      }
+    }
+
+    async function dismissCampaign(campaignId) {
+      const idStr = String(campaignId);
+      dismissedIds.add(idStr);
+      saveLocalDismissals();
+      renderCampaigns();
+
+      if (userKey !== "guest") {
+        await db
+          .from("user_notification_dismissals")
+          .upsert({ user_key: userKey, campaign_id: idStr }, { onConflict: "user_key,campaign_id" });
+      }
+    }
+
+    function renderCampaigns() {
+      const visible = campaignsCache.filter((c) => {
+        const idStr = String(c.id ?? "");
+        if (dismissedIds.has(idStr)) return false;
+        const audience = c.target_audience ?? c.audience ?? c.user_category ?? "all";
+        return matchesAudience(audience, userTier);
+      });
+
+      updateUnseenBadge(visible);
+      countEl.textContent = `${visible.length} shown`;
+
+      if (!visible.length) {
+        listEl.innerHTML = `<div class="empty-state">no notifications</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+
+      visible.forEach((c) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const top = document.createElement("div");
+        top.className = "card-top";
+
+        const title = document.createElement("h2");
+        title.className = "card-title";
+        title.textContent = c.title || c.campaign_title || "Notification";
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "delete-btn sound-tap";
+        delBtn.textContent = "Delete for me";
+        delBtn.addEventListener("click", () => {
+          playTapSound();
+          dismissCampaign(c.id);
+        });
+
+        top.appendChild(title);
+        top.appendChild(delBtn);
+
+        const msg = document.createElement("p");
+        msg.className = "card-msg";
+        msg.textContent = c.message || c.campaign_message || c.body || "";
+
+        card.appendChild(top);
+        card.appendChild(msg);
+
+        const mediaUrl = extractMediaUrl(c);
+        if (mediaUrl) {
+          const mediaWrap = document.createElement("div");
+          mediaWrap.className = "media-wrap";
+
+          if (isVideoUrl(mediaUrl, c.media_type)) {
+            const vid = document.createElement("video");
+            vid.src = mediaUrl;
+            vid.controls = true;
+            vid.playsInline = true;
+            vid.preload = "metadata";
+            mediaWrap.appendChild(vid);
+          } else {
+            const img = document.createElement("img");
+            img.src = mediaUrl;
+            img.alt = title.textContent;
+            img.loading = "lazy";
+            mediaWrap.appendChild(img);
+          }
+
+          card.appendChild(mediaWrap);
+        }
+
+        const timeText = formatDate(c.created_at || c.published_at);
+        if (timeText) {
+          const timeEl = document.createElement("div");
+          timeEl.className = "card-time";
+          timeEl.textContent = timeText;
+          card.appendChild(timeEl);
+        }
+
+        listEl.appendChild(card);
+      });
+    }
+
+    async function loadCampaigns() {
+      statusEl.textContent = "Syncing campaigns...";
+      const { data, error } = await db
+        .from("marketing_campaigns")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        statusEl.textContent = "Sync error: " + error.message;
+        listEl.innerHTML = `<div class="empty-state">no notifications</div>`;
+        return;
+      }
+
+      campaignsCache = Array.isArray(data) ? data : [];
+      statusEl.textContent = "Live synced";
+      renderCampaigns();
+      markPanelOpenedNow();
+    }
+
     async function loadUserSettings() {
       const local = JSON.parse(localStorage.getItem("user_settings") || "null");
       if (local) applySettings(local);
@@ -142,11 +574,28 @@
       }
     }
 
+    function subscribeRealtime() {
+      db.channel("marketing-campaigns-live")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "marketing_campaigns" },
+          () => loadCampaigns()
+        )
+        .subscribe();
+    }
+
     document.querySelectorAll(".sound-tap").forEach((el) => {
       el.addEventListener("click", playTapSound);
     });
 
-    loadUserSettings();
+    (async function init() {
+      await loadBrandConfig();
+      await loadUserSettings();
+      await resolveUserTier();
+      await loadServerDismissals();
+      await loadCampaigns();
+      subscribeRealtime();
+    })();
   </script>
 </body>
 </html>
