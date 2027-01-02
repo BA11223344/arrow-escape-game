@@ -59,20 +59,9 @@
     .meta-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      justify-content: flex-end;
       font-size: 12px;
       color: var(--text-muted);
-    }
-
-    .audience-pill {
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--brand-secondary);
-      color: var(--brand-secondary);
-      font-weight: 700;
-      text-transform: uppercase;
-      font-size: 11px;
     }
 
     .list {
@@ -217,11 +206,9 @@
   <div class="wrap">
     <div class="header">
       <h1>Notification</h1>
-      <span class="audience-pill" id="audienceBadge">Syncing</span>
     </div>
 
     <div class="meta-row">
-      <span id="statusText">Loading notifications...</span>
       <span id="countText"></span>
     </div>
 
@@ -246,14 +233,13 @@
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const listEl = document.getElementById("notificationsList");
-    const statusEl = document.getElementById("statusText");
     const countEl = document.getElementById("countText");
-    const audienceBadgeEl = document.getElementById("audienceBadge");
     const notifBadgeEl = document.getElementById("notifBadge");
 
     let userSettings = { touch_sound: true, dark_mode: true };
     let userTier = "free";
     let userKey = "guest";
+    let userSignupMs = 0;
     let dismissedIds = new Set();
     let campaignsCache = [];
 
@@ -377,7 +363,7 @@
       }
     }
 
-    async function resolveUserTier() {
+    async function resolveUserProfile() {
       const email = (localStorage.getItem("current_user_email") || "").trim().toLowerCase();
       const username = (localStorage.getItem("current_username") || "").trim();
       const userId = (localStorage.getItem("current_user_id") || "").trim();
@@ -385,35 +371,45 @@
       userKey = email || username || userId || "guest";
       loadLocalDismissals();
 
-      let isPro = false;
+      let profile = null;
+      const selectCols = "id, username, email, is_pro, gifted_pro, created_at";
 
       if (userId) {
-        const { data } = await db
-          .from("game_users")
-          .select("id, is_pro, gifted_pro")
-          .eq("id", userId)
-          .maybeSingle();
-        if (data) {
-          isPro = Boolean(data.is_pro) || Boolean(data.gifted_pro);
-          userKey = String(data.id);
+        const res = await db.from("game_users_public").select(selectCols).eq("id", userId).maybeSingle();
+        if (!res.error && res.data) profile = res.data;
+      }
+      if (!profile && email) {
+        const res = await db.from("game_users_public").select(selectCols).ilike("email", email).maybeSingle();
+        if (!res.error && res.data) profile = res.data;
+      }
+      if (!profile && username) {
+        const res = await db.from("game_users_public").select(selectCols).ilike("username", username).maybeSingle();
+        if (!res.error && res.data) profile = res.data;
+      }
+
+      if (!profile) {
+        const fallbackRes = await db.from("game_users_public").select(selectCols);
+        if (!fallbackRes.error && Array.isArray(fallbackRes.data)) {
+          profile = fallbackRes.data.find((u) =>
+            (email && String(u.email || "").toLowerCase() === email) ||
+            (username && String(u.username || "").toLowerCase() === username.toLowerCase()) ||
+            (userId && String(u.id) === userId)
+          ) || null;
         }
-      } else if (username) {
-        const { data } = await db
-          .from("game_users")
-          .select("id, is_pro, gifted_pro")
-          .eq("username", username)
-          .maybeSingle();
-        if (data) {
-          isPro = Boolean(data.is_pro) || Boolean(data.gifted_pro);
-          userKey = String(data.id);
-        }
+      }
+
+      let isPro = false;
+      if (profile) {
+        userKey = String(profile.id || profile.email || profile.username || userKey);
+        isPro = Boolean(profile.is_pro) || Boolean(profile.gifted_pro);
+        userSignupMs = Date.parse(profile.created_at || "") || 0;
       }
 
       if (!isPro && email) {
         const { data: sub } = await db
           .from("user_subscriptions")
           .select("status")
-          .eq("user_email", email)
+          .ilike("user_email", email)
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -423,7 +419,6 @@
       }
 
       userTier = isPro ? "pro" : "free";
-      audienceBadgeEl.textContent = isPro ? "Pro Users" : "Free Users";
       loadLocalDismissals();
     }
 
@@ -457,12 +452,16 @@
       const visible = campaignsCache.filter((c) => {
         const idStr = String(c.id ?? "");
         if (dismissedIds.has(idStr)) return false;
+
+        const createdMs = Date.parse(c.created_at || c.published_at || "") || 0;
+        if (userSignupMs > 0 && createdMs > 0 && createdMs < userSignupMs) return false;
+
         const audience = c.target_audience ?? c.audience ?? c.user_category ?? "all";
         return matchesAudience(audience, userTier);
       });
 
       updateUnseenBadge(visible);
-      countEl.textContent = `${visible.length} shown`;
+      countEl.textContent = visible.length ? `${visible.length} shown` : "";
 
       if (!visible.length) {
         listEl.innerHTML = `<div class="empty-state">no notifications</div>`;
@@ -537,20 +536,17 @@
     }
 
     async function loadCampaigns() {
-      statusEl.textContent = "Syncing campaigns...";
       const { data, error } = await db
         .from("marketing_campaigns")
         .select("*")
         .order("created_at", { ascending: false });
 
       if (error) {
-        statusEl.textContent = "Sync error: " + error.message;
         listEl.innerHTML = `<div class="empty-state">no notifications</div>`;
         return;
       }
 
       campaignsCache = Array.isArray(data) ? data : [];
-      statusEl.textContent = "Live synced";
       renderCampaigns();
       markPanelOpenedNow();
     }
@@ -591,7 +587,7 @@
     (async function init() {
       await loadBrandConfig();
       await loadUserSettings();
-      await resolveUserTier();
+      await resolveUserProfile();
       await loadServerDismissals();
       await loadCampaigns();
       subscribeRealtime();
@@ -599,3 +595,4 @@
   </script>
 </body>
 </html>
+
